@@ -68,7 +68,7 @@
   <input type="hidden" id="wtext" value="{{ share_text }}">
   <button type="button" onclick="habbaShare(this)" style="margin-top:12px">Share with family</button>
   <div style="display:flex;gap:8px;margin-top:10px">
-    <a class="pill" href="mailto:?subject={{ 'An invite to our family on Fred's Village'|urlencode }}&body={{ share_text|urlencode }}%0A%0A{{ welcome_url|urlencode }}">✉️ Email</a>
+    <a class="pill" href="mailto:?subject={{ "An invite to Fred's care app"|urlencode }}&body={{ share_text|urlencode }}%0A%0A{{ welcome_url|urlencode }}">✉️ Email</a>
     <a class="pill" href="sms:?&body={{ share_text|urlencode }}%20{{ welcome_url|urlencode }}">💬 Text</a>
   </div>
 </div>
@@ -76,7 +76,7 @@
 <script>
 function habbaShare(btn){
   var url=document.getElementById('wurl').value, text=document.getElementById('wtext').value;
-  if(navigator.share){ navigator.share({title:'Fred's Village', text:text, url:url}).catch(function(){}); }
+  if(navigator.share){ navigator.share({title:"Fred's care app", text:text, url:url}).catch(function(){}); }
   else { if(navigator.clipboard) navigator.clipboard.writeText(text+' '+url); btn.textContent='Copied — paste it to your family'; }
 }
 </script>

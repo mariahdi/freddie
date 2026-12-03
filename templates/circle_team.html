@@ -31,7 +31,7 @@
     <button type="button" class="btn" style="width:auto" onclick="navigator.clipboard.writeText('{{ family_link.join_link }}');this.textContent='Copied ✓'">Copy</button>
   </div>
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-    <button type="button" class="pill" onclick="if(navigator.share){navigator.share({title:'Fred's Village',text:'{{ family_link.share_body|escapejs }}',url:'{{ family_link.join_link }}'})}else{navigator.clipboard.writeText('{{ family_link.join_link }}')}">📤 Share / AirDrop</button>
+    <button type="button" class="pill" onclick="if(navigator.share){navigator.share({title:&quot;Fred's care app&quot;,text:'{{ family_link.share_body|escapejs }}',url:'{{ family_link.join_link }}'})}else{navigator.clipboard.writeText('{{ family_link.join_link }}')}">📤 Share / AirDrop</button>
     <a class="pill" href="sms:?&body={{ family_link.share_body|urlencode }}">💬 Text</a>
     <a class="pill" href="mailto:?subject={{ family_link.share_subject|urlencode }}&body={{ family_link.share_body|urlencode }}">✉️ Email</a>
   </div>

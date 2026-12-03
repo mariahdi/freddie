@@ -1,20 +1,30 @@
 {% extends "base.html" %}
-{% block title %}Log in · Fred's Village{% endblock %}
+{% block title %}Log in · Fred{% endblock %}
 {% block body %}
 {% include "_brand.html" %}
 <div class="card">
-  <h1>Welcome back</h1>
-  <p class="sub">Log in to your circles.</p>
-  {% if request.GET.reset %}<div class="card" style="background:var(--accent-soft);border-color:transparent;margin-bottom:12px"><div style="font-size:13.5px;color:var(--accent)">Password updated — log in with your new one. ✓</div></div>{% endif %}
-  {% if form.errors %}<div class="errors">That email and password don't match. Try again.</div>{% endif %}
-  <form method="post" novalidate>
-    {% csrf_token %}
-    <label for="id_username">Email</label>{{ form.username }}
-    <label for="id_password">Password</label>{{ form.password }}
-    <button type="submit">Log in</button>
-    <input type="hidden" name="next" value="{{ request.GET.next }}">
-  </form>
-  <p class="muted" style="margin-top:12px"><a href="{% url 'password_reset_request' %}">Forgot your password?</a></p>
-  <p class="muted" style="margin-top:14px">New here? <a href="{% url 'signup' %}">Create an account</a></p>
+  {% if expired %}
+    <h1>That link expired</h1>
+    <p class="sub">Magic links work for 15 minutes. Request a new one below.</p>
+  {% elif sent %}
+    <h1>Check your email</h1>
+    <p class="sub">We sent a login link to that address. Tap it to get in — it works for 15 minutes.</p>
+    <p class="muted" style="margin-top:16px">Wrong email? <a href="{% url 'login' %}">Try again</a></p>
+  {% elif link %}
+    <h1>Tap to log in</h1>
+    <p class="sub">Email isn't set up yet, so here's your link directly:</p>
+    <a href="{{ link }}" class="btn" style="display:inline-block;margin:12px 0">Log in →</a>
+    <p class="muted" style="font-size:13px;margin-top:8px">This link works once and expires in 15 minutes.</p>
+  {% else %}
+    <h1>Welcome back</h1>
+    <p class="sub">Enter your email and we'll send you a link to log in — no password needed.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <label for="id_email">Email</label>
+      <input type="email" id="id_email" name="email" autocomplete="email" autofocus required>
+      <button type="submit">Send login link</button>
+    </form>
+    <p class="muted" style="margin-top:14px">New here? <a href="{% url 'signup' %}">Create an account</a></p>
+  {% endif %}
 </div>
 {% endblock %}

@@ -3,19 +3,15 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from accounts import views as v
-from accounts.forms import EmailLoginForm
 from core import views as cv
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", v.landing, name="landing"),
     path("signup/", v.signup, name="signup"),
-    path("login/", auth_views.LoginView.as_view(
-        template_name="login.html", authentication_form=EmailLoginForm,
-        redirect_authenticated_user=True), name="login"),
+    path("login/", v.request_login, name="login"),
+    path("login/verify/<str:token>/", v.verify_login, name="verify_login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
-    path("forgot/", v.password_reset_request, name="password_reset_request"),
-    path("reset/<str:uidb64>/<str:token>/", v.password_reset_confirm, name="password_reset_confirm"),
     path("welcome/", cv.welcome, name="welcome"),
     path("learn/", cv.learn, name="learn"),
     path("healthz", cv.healthz, name="healthz"),

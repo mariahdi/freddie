@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Calendar · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="lwrap">
+
+  <div class="lhead">
+    <div class="lhi">Your</div>
+    <div class="lhn">Calendar</div>
+  </div>
+
+  {% for day in days %}
+  <div class="lday {% if day.is_today %}lday-today{% endif %}">
+    <div class="lday-h">
+      {% if day.is_today %}<span class="lday-tag">Today</span>{% endif %}
+      {{ day.date|date:"l" }}<span class="lday-d">{{ day.date|date:"F j" }}</span>
+    </div>
+    {% for it in day.items %}
+    <div class="lev">
+      <div class="lev-ic"><i class="ti {{ it.icon }}"></i></div>
+      <div class="lev-b">
+        <div class="lev-t">{{ it.label }}</div>
+        <div class="lev-s">{% if it.time %}{{ it.time|date:"g:i A" }}{% if it.sub %} · {{ it.sub }}{% endif %}{% else %}{{ it.sub }}{% endif %}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% empty %}
+  <div class="lempty"><i class="ti ti-calendar-heart"></i><div>Nothing on the calendar yet.<br>Your family will add things here.</div></div>
+  {% endfor %}
+
+</div>
+
+{% include "_circlenav.html" %}
+{% endblock %}

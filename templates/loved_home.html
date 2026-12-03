@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}{{ circle.name }}{% endblock %}
+{% block body %}
+<div class="lwrap">
+
+  <div class="lhead">
+    <div class="lhi">Good {{ greeting }},</div>
+    <div class="lhn">{{ first_name }} 💛</div>
+  </div>
+
+  {% if todays %}
+  <a class="ltoday" href="{% url 'circle_calendar' circle.id %}">
+    <i class="ti ti-calendar-heart"></i>
+    <div>
+      <div class="ltoday-l">Today</div>
+      {% for a in todays %}<div class="ltoday-e">{{ a.starts_at|date:"g:i A" }} · {{ a.title }}</div>{% endfor %}
+    </div>
+  </a>
+  {% endif %}
+
+  {% if my_outings %}
+  <a class="ltoday" href="{% url 'circle_outings' circle.id %}" style="margin-top:10px">
+    <i class="ti ti-map-pin-heart"></i>
+    <div>
+      <div class="ltoday-l">Hands you asked for</div>
+      {% for o in my_outings %}<div class="ltoday-e">{{ o.title }}{% if o.joiner_names %} · {{ o.joiner_names|join:", " }} ✓{% endif %}</div>{% endfor %}
+    </div>
+  </a>
+  {% endif %}
+
+  <div class="lsub">Messages from your family</div>
+
+  {% if greetings %}
+  <div class="lcycle" id="lcycle" data-n="{{ greetings|length }}">
+    {% for g in greetings %}
+    <article class="lmsg" id="greet-{{ g.id }}" data-i="{{ forloop.counter0 }}"{% if not forloop.first %} hidden{% endif %}>
+      <div class="lmsg-who">
+        <div class="lav {{ g.author.full_name|default:g.author.email|avatarcolor }}">{{ g.author.full_name|default:g.author.email|initials }}</div>
+        <div class="lmsg-name">{{ g.author.full_name|default:g.author.email|shortname }}</div>
+      </div>
+      {% if g.media_kind == "video" %}
+        <video class="lmsg-media" src="{{ g.media }}" controls playsinline preload="metadata"></video>
+      {% elif g.media_kind == "image" %}
+        <img class="lmsg-media" src="{{ g.media }}" alt="">
+      {% endif %}
+      {% if g.body %}<p class="lmsg-body">{{ g.body }}</p>{% endif %}
+      <div class="lmsg-when">{{ g.created_at|date:"l, F j" }}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <form method="post" action="{% url 'favorite_greeting' circle.id g.id %}" style="margin:0">{% csrf_token %}
+          <button type="submit" class="ltool" style="padding:7px 10px">
+            {% if g.i_favorited %}<i class="ti ti-heart-filled"></i>{% else %}<i class="ti ti-heart"></i>{% endif %}
+            {{ g.favorite_count }}
+          </button>
+        </form>
+        <span class="help" style="margin:0">{{ g.comment_count }} comment{{ g.comment_count|pluralize }}</span>
+      </div>
+      {% if g.comment_rows %}
+      <div style="margin-top:8px;display:grid;gap:6px">
+        {% for c in g.comment_rows %}
+        <div style="font-size:14px;line-height:1.4"><b>{{ c.author.full_name|default:c.author.email|shortname }}:</b> {{ c.body }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <form method="post" action="{% url 'comment_greeting' circle.id g.id %}" style="margin-top:8px">{% csrf_token %}
+        <input name="body" maxlength="500" placeholder="Add a comment" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff">
+      </form>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% if greetings|length > 1 %}
+  <div class="lnav">
+    <button type="button" class="lnav-btn" id="lprev" aria-label="Previous message"><i class="ti ti-chevron-left"></i></button>
+    <div class="lnav-count"><span id="lidx">1</span> of {{ greetings|length }}</div>
+    <button type="button" class="lnav-btn" id="lnext" aria-label="Next message"><i class="ti ti-chevron-right"></i></button>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="lempty"><i class="ti ti-mailbox"></i><div>No messages yet.<br>Your family's notes will show up right here.</div></div>
+  {% endif %}
+
+  <button type="button" class="lreply-open" id="lreplyopen"><i class="ti ti-pencil-heart"></i> Write back</button>
+
+  <div class="lreply" id="lreply" hidden>
+    <form method="post" action="{% url 'add_greeting' circle.id %}" onsubmit="return lovedSend(this)">{% csrf_token %}
+      <textarea name="body" id="lbody" rows="3" placeholder="Write a little something…"></textarea>
+      <input type="hidden" name="media" id="lmedia">
+      <input type="hidden" name="media_kind" id="lmediakind">
+
+      <video id="lprevvid" class="lmsg-media" controls playsinline hidden></video>
+      <img id="lprevimg" class="lmsg-media" alt="" hidden>
+      <div id="lmstatus" class="lmstatus"></div>
+
+      <div class="lreply-tools">
+        <label class="ltool">
+          <i class="ti ti-camera"></i> Photo
+          <input type="file" accept="image/*" onchange="lovedMedia(this)" hidden>
+        </label>
+        <label class="ltool">
+          <i class="ti ti-video"></i> Video
+          <input type="file" accept="video/*" capture="user" onchange="lovedMedia(this)" hidden>
+        </label>
+      </div>
+
+      <button type="submit" class="lsend" id="lsend">Send to my family</button>
+    </form>
+  </div>
+
+  {% if loved_meds %}
+  <div class="lsub" style="margin-top:26px">My medications</div>
+  <div class="lcard">
+    {% for med in loved_meds %}
+    <div class="lmed">
+      <div style="flex:1"><div class="lmed-n">{{ med.name }}</div>{% if med.times %}<div class="lmed-s">{{ med.times|join:", " }}</div>{% endif %}</div>
+      {% if med.remaining %}<form method="post" action="{% url 'loved_log_dose' circle.id med.id %}" style="margin:0">{% csrf_token %}<button class="lmed-take">I took it</button></form>
+      {% else %}<span class="lmed-done">✓ Taken</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if loved_cfg.tasks %}
+  <div class="lsub" style="margin-top:26px">My to-dos</div>
+  <div class="lcard">
+    {% for t in loved_tasks %}
+    <form method="post" action="{% url 'loved_toggle_task' circle.id t.id %}" class="ltask{% if t.status == 'done' %} ltask-done{% endif %}">{% csrf_token %}
+      <button class="ltask-check{% if t.status == 'done' %} on{% endif %}" aria-label="{% if t.status == 'done' %}Undo{% else %}Mark done{% endif %}"></button>
+      <span class="ltask-t">{{ t.title }}</span>
+    </form>
+    {% empty %}<p class="lempty-sm">Nothing to do right now. 🌿</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if loved_cfg.notes %}
+  <div class="lsub" style="margin-top:26px">My notes &amp; reminders</div>
+  <div class="lcard">
+    {% for it in loved_items %}
+    <div class="ltask{% if it.done %} ltask-done{% endif %}">
+      <form method="post" action="{% url 'loved_item_action' circle.id it.id %}" style="margin:0;display:flex;align-items:center;gap:14px;flex:1">{% csrf_token %}
+        <button class="ltask-check{% if it.done %} on{% endif %}" aria-label="Toggle"></button>
+        <span class="ltask-t">{{ it.text }}</span>
+      </form>
+      <form method="post" action="{% url 'loved_item_action' circle.id it.id %}" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="lnote-x" aria-label="Delete">✕</button></form>
+    </div>
+    {% empty %}<p class="lempty-sm">Add a note or reminder for yourself below.</p>{% endfor %}
+    <form method="post" action="{% url 'loved_add_item' circle.id %}" class="lnote-add">{% csrf_token %}
+      <input type="text" name="text" placeholder="Add a note or to-do…" maxlength="500" required>
+      <button type="submit">Add</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div style="margin-top:30px;padding-top:18px;border-top:1px solid var(--bd)">
+    {% if organizer_requested %}
+    <div style="display:flex;align-items:center;gap:10px;color:var(--accent);font-size:15px"><i class="ti ti-seedling" style="font-size:22px"></i> You asked to help manage your care — your family will set you up soon. 🌿</div>
+    {% else %}
+    <form method="post" action="{% url 'request_organizer' circle.id %}" onsubmit="return confirm('Ask your family to let you help manage your own care?')">{% csrf_token %}
+      <button type="submit" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--accent-soft);color:var(--accent);border:1px solid transparent;border-radius:14px;padding:16px;font-size:17px;font-weight:700"><i class="ti ti-seedling" style="font-size:22px"></i> I'm ready to help manage my care</button>
+    </form>
+    <div style="text-align:center;color:var(--tp);font-size:14px;margin-top:8px">As you feel up to it, you can take on more. Your family just gives the OK — and the app grows with you. 🌱</div>
+    {% endif %}
+  </div>
+
+</div>
+
+{% include "_circlenav.html" %}
+
+<script>
+(function(){
+  var box=document.getElementById('lcycle'); if(box){
+    var msgs=[].slice.call(box.querySelectorAll('.lmsg')), i=0, n=msgs.length,
+        idx=document.getElementById('lidx'), prev=document.getElementById('lprev'), next=document.getElementById('lnext');
+    function show(k){ i=(k+n)%n; msgs.forEach(function(m,j){ m.hidden=j!==i; }); if(idx) idx.textContent=i+1; }
+    if(prev) prev.onclick=function(){ show(i-1); };
+    if(next) next.onclick=function(){ show(i+1); };
+  }
+  var open=document.getElementById('lreplyopen'), panel=document.getElementById('lreply');
+  if(open) open.onclick=function(){ panel.hidden=false; open.hidden=true; document.getElementById('lbody').focus(); };
+})();
+
+function lovedMedia(input){
+  var f=input.files&&input.files[0]; if(!f) return;
+  var field=document.getElementById('lmedia'), kind=document.getElementById('lmediakind'),
+      pv=document.getElementById('lprevvid'), pi=document.getElementById('lprevimg'),
+      st=document.getElementById('lmstatus');
+  if(f.type.indexOf('video')===0){
+    if(f.size > 40*1024*1024){ st.textContent="That video is a little too big — a shorter clip (under ~30 seconds) works best."; input.value=''; return; }
+    var r=new FileReader();
+    r.onload=function(){ field.value=r.result; kind.value='video'; pv.src=r.result; pv.hidden=false; pi.hidden=true; st.textContent='Video ready to send ✓'; };
+    r.readAsDataURL(f);
+  } else {
+    var img=new Image(), url=URL.createObjectURL(f);
+    img.onload=function(){
+      var max=1200,w=img.width,h=img.height;
+      if(w>max||h>max){ if(w>h){h=Math.round(h*max/w);w=max;} else {w=Math.round(w*max/h);h=max;} }
+      var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      var data=cv.toDataURL('image/jpeg',0.8);
+      field.value=data; kind.value='image'; pi.src=data; pi.hidden=false; pv.hidden=true; st.textContent='Photo ready to send ✓';
+      URL.revokeObjectURL(url);
+    };
+    img.src=url;
+  }
+}
+
+function lovedSend(form){
+  var hasText=document.getElementById('lbody').value.trim().length>0,
+      hasMedia=document.getElementById('lmedia').value.length>0;
+  if(!hasText && !hasMedia){ document.getElementById('lmstatus').textContent="Write a note or add a photo or video first."; return false; }
+  document.getElementById('lsend').textContent='Sending…';
+  return true;
+}
+</script>
+{% endblock %}

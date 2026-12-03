@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Notifications · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+  <a href="{% url 'my_notifications' circle.id %}" class="muted" style="text-decoration:none;font-size:13px"><i class="ti ti-settings"></i> Settings</a>
+</div>
+<div class="tbar"><h1>Notifications</h1><p>Updates from the streams you follow</p></div>
+
+<div class="card">
+  {% for e in events %}
+    <div class="item" style="display:flex;gap:11px;align-items:flex-start;{% if e.unread %}background:var(--accent-soft);margin:0 -14px;padding:11px 14px;border-radius:10px{% endif %}">
+      <div class="row-ric" style="background:{{ e.bg }};color:{{ e.fg }}"><i class="ti {{ e.icon }}"></i></div>
+      <div style="flex:1"><div style="font-size:14px;line-height:1.4"><strong>{{ e.who|shortname }}</strong> {{ e.text }}</div><div class="help">{{ e.when|timesince }} ago</div></div>
+      {% if e.unread %}<span style="width:9px;height:9px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:6px"></span>{% endif %}
+    </div>
+  {% empty %}
+    <p class="muted">Nothing new to catch up on. As your family logs meds, journals, and notes in the streams you follow, they'll show here. <a href="{% url 'my_notifications' circle.id %}">Choose what you follow</a>.</p>
+  {% endfor %}
+</div>
+
+{% include "_circlenav.html" %}
+{% endblock %}

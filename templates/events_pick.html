@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Choose events · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_calendar' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← Calendar</a>
+</div>
+<div class="tbar"><h1>Choose events</h1><p>{{ count }} found — pick the ones she'd enjoy</p></div>
+
+<form method="post" action="{% url 'import_events' circle.id %}">{% csrf_token %}
+<input type="hidden" name="care_recipient" value="{{ recipient_id }}">
+
+<div class="card">
+  <div class="ct">What is she into?</div>
+  <p class="help" style="margin-bottom:8px">Tap a few, then "Check matches" — we'll tick the ones that fit. You can still adjust each.</p>
+  <div id="chips">
+    {% for key, label in cats %}<label class="chip" data-cat="{{ key }}" onclick="toggleCat(this)">{{ label }}</label>{% endfor %}
+  </div>
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+    <button type="button" class="btn ghost" style="width:auto" onclick="suggest()">Check matches</button>
+    <button type="button" class="btn ghost" style="width:auto" id="onlybtn" onclick="toggleOnly(this)">Show only matches</button>
+    <button type="button" class="btn ghost" style="width:auto" onclick="clearAll()">Clear</button>
+  </div>
+</div>
+
+{% for g in groups %}
+<div class="card">
+  <div class="ct">{{ g.day }}</div>
+  {% for e in g.items %}
+  <label class="pickrow" data-cat="{{ e.cat }}" style="display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:.5px solid var(--b)">
+    <input type="checkbox" name="pick" value="{{ e.value }}" style="width:auto;flex-shrink:0" onchange="updateCount()">
+    <div style="flex:1"><div class="tn">{{ e.title }}</div><div class="tsb">{{ e.time }} · {{ e.cat_label }}</div></div>
+  </label>
+  {% endfor %}
+</div>
+{% endfor %}
+
+{% if count %}
+<div style="position:sticky;bottom:78px;z-index:5;padding:4px 0">
+  <button type="submit" id="addbtn">Add selected (0)</button>
+</div>
+{% else %}
+<div class="card"><p class="muted">Nothing could be read from that schedule. Go back and check the format: <code>7/22 11:00am Title</code></p></div>
+{% endif %}
+</form>
+
+<script>
+var sel = new Set(), onlyOn = false;
+function toggleCat(el){var c=el.dataset.cat; if(sel.has(c)){sel.delete(c);el.classList.remove('sel');}else{sel.add(c);el.classList.add('sel');} applyOnly();}
+function suggest(){document.querySelectorAll('.pickrow').forEach(function(r){if(sel.has(r.dataset.cat)) r.querySelector('input').checked=true;}); updateCount();}
+function toggleOnly(btn){onlyOn=!onlyOn; btn.classList.toggle('sel',onlyOn); applyOnly();}
+function applyOnly(){document.querySelectorAll('.pickrow').forEach(function(r){r.style.display=(!onlyOn||sel.size===0||sel.has(r.dataset.cat))?'':'none';});}
+function clearAll(){sel.clear();document.querySelectorAll('#chips .chip').forEach(function(c){c.classList.remove('sel');});document.querySelectorAll('.pickrow input').forEach(function(i){i.checked=false;});onlyOn=false;document.getElementById('onlybtn').classList.remove('sel');applyOnly();updateCount();}
+function updateCount(){var n=document.querySelectorAll('.pickrow input:checked').length; document.getElementById('addbtn').textContent='Add selected ('+n+')';}
+</script>
+{% include "_circlenav.html" %}
+{% endblock %}

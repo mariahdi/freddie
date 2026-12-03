@@ -1,0 +1,8 @@
+<nav class="bnav">
+  <a class="nb {% if active == 'plan' %}active{% endif %}" href="{% url 'circle_detail' circle.id %}"><i class="ti ti-clipboard-heart"></i><span>Home</span></a>
+  <a class="nb {% if active == 'meds' %}active{% endif %}" href="{% url 'circle_medication' circle.id %}"><i class="ti ti-pill"></i><span>Meds</span></a>
+  <a class="nb {% if active == 'journal' %}active{% endif %}" href="{% url 'circle_journal' circle.id %}"><i class="ti ti-notebook"></i><span>Journal</span></a>
+  <a class="nb {% if active == 'calendar' %}active{% endif %}" href="{% url 'circle_calendar' circle.id %}"><i class="ti ti-calendar-month"></i><span>Calendar</span></a>
+  <a class="nb {% if active == 'chats' %}active{% endif %}" href="{% url 'circle_chats' circle.id %}"><i class="ti ti-messages"></i><span>Messages</span></a>
+  <a class="nb {% if active == 'settings' %}active{% endif %}" href="{% url 'circle_more' circle.id %}"><i class="ti ti-settings"></i><span>Settings</span></a>
+</nav>

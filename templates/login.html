@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Log in · Fred's Village{% endblock %}
+{% block body %}
+{% include "_brand.html" %}
+<div class="card">
+  <h1>Welcome back</h1>
+  <p class="sub">Log in to your circles.</p>
+  {% if request.GET.reset %}<div class="card" style="background:var(--accent-soft);border-color:transparent;margin-bottom:12px"><div style="font-size:13.5px;color:var(--accent)">Password updated — log in with your new one. ✓</div></div>{% endif %}
+  {% if form.errors %}<div class="errors">That email and password don't match. Try again.</div>{% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <label for="id_username">Email</label>{{ form.username }}
+    <label for="id_password">Password</label>{{ form.password }}
+    <button type="submit">Log in</button>
+    <input type="hidden" name="next" value="{{ request.GET.next }}">
+  </form>
+  <p class="muted" style="margin-top:12px"><a href="{% url 'password_reset_request' %}">Forgot your password?</a></p>
+  <p class="muted" style="margin-top:14px">New here? <a href="{% url 'signup' %}">Create an account</a></p>
+</div>
+{% endblock %}

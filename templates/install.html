@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Add Fred's Village to your phone{% endblock %}
+{% block body %}
+{% include "_brand.html" %}
+<div class="card">
+  <h1>Add Fred's Village to your phone</h1>
+  <p class="sub">It works like an app — no App Store needed. Takes about 10 seconds.</p>
+
+  <h2>iPhone (Safari)</h2>
+  <div class="item">1. Tap the <strong>Share</strong> button (the square with an ↑ arrow).</div>
+  <div class="item">2. Scroll down and tap <strong>Add to Home Screen</strong>.</div>
+  <div class="item">3. Tap <strong>Add</strong> — the Fred's Village icon lands on your home screen.</div>
+
+  <h2 style="margin-top:18px">Android (Chrome)</h2>
+  <div class="item">1. Tap the <strong>⋮</strong> menu (top right).</div>
+  <div class="item">2. Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</div>
+  <div class="item">3. Confirm. Done.</div>
+
+  <a class="btn" href="{% url 'landing' %}" style="margin-top:18px">Open Fred's Village</a>
+</div>
+{% endblock %}

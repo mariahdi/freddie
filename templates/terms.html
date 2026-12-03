@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Terms & Conditions · Willow Village{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'landing' %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← Back</a>
+  {% include "_brand.html" %}
+</div>
+<div class="tbar"><h1>Terms &amp; Conditions</h1><p>Last updated: July 2026</p></div>
+
+<div class="card" style="line-height:1.6">
+  <p>By using Willow Village, you agree to these terms.</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">The service</h2>
+  <p style="margin:0">Willow Village is a tool for families to coordinate care for a loved one — appointments, medications, tasks, a shared journal, and messages within a private family village.</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Not medical advice</h2>
+  <p style="margin:0">Willow Village is not a medical provider and does not provide medical advice; it is a coordination tool. Always rely on qualified professionals for medical decisions, and never disregard professional advice because of something in the app. In an emergency, call 911.</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Text message (SMS) program</h2>
+  <ul style="margin:0;padding-left:20px">
+    <li>By enabling text notifications, you consent to receive SMS about your family’s care from Willow Village.</li>
+    <li><b>Message frequency varies. Message and data rates may apply.</b></li>
+    <li>Reply <b>STOP</b> to cancel at any time. Reply <b>HELP</b> for help.</li>
+    <li>Carriers are not liable for delayed or undelivered messages.</li>
+  </ul>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Acceptable use</h2>
+  <p style="margin:0">Use Willow Village only to coordinate care for people you’re authorized to help. Don’t misuse the service or other people’s information.</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Your account</h2>
+  <p style="margin:0">Keep your login secure. You’re responsible for activity under your account.</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Changes &amp; liability</h2>
+  <p style="margin:0">We may update the service and these terms over time. The service is provided “as is.” To the extent permitted by law, we are not liable for indirect or incidental damages arising from use of the service.</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Contact</h2>
+  <p style="margin:0">Questions? Email <a href="mailto:support@willowvillage.app">support@willowvillage.app</a>.</p>
+</div>
+
+<p class="help" style="text-align:center;margin:12px 0"><a href="{% url 'privacy' %}">Privacy Policy</a></p>
+{% endblock %}

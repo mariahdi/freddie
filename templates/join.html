@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}You're invited · Fred's Village{% endblock %}
+{% block body %}
+{% include "_brand.html" %}
+<div class="card">
+  <h1>You're invited to help</h1>
+  <p class="sub">You've been invited to join <strong>{{ invite.circle.name }}</strong> on Fred's Village — a shared space for coordinating care. Create an account or log in to join.</p>
+  <a class="btn" href="{% url 'signup' %}?next={% url 'join' token %}">Create an account to join</a>
+  <a class="btn ghost" href="{% url 'login' %}?next={% url 'join' token %}">I already have an account</a>
+</div>
+{% endblock %}

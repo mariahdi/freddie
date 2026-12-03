@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Needs attention · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Needs attention</h1><p>Reminders from your care plan</p></div>
+
+<div class="card">
+  {% for a in alerts %}
+    <div class="item" style="display:flex;gap:12px;align-items:flex-start">
+      <div class="row-ric" style="background:{{ a.bg }};color:{{ a.fg }}"><i class="ti {{ a.icon }}"></i></div>
+      <div><div class="row-rn">{{ a.title }}</div><div class="row-rs">{{ a.sub }}</div></div>
+    </div>
+  {% empty %}
+    <p class="muted">Nothing needs your attention right now. 💛</p>
+  {% endfor %}
+</div>
+
+<p class="help" style="text-align:center;margin-top:4px">What shows here — and how often — is set in your <a href="{% url 'care_setup' circle.id %}">care plan</a>.</p>
+
+{% include "_circlenav.html" %}
+{% include "_tour.html" %}
+{% endblock %}

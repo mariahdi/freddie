@@ -1,0 +1,21 @@
+{% if real_is_organizer %}
+{% if previewing_role %}
+<div class="preview-bar">
+  <span><i class="ti ti-eye"></i> Previewing as <b>{{ my_role_label }}</b></span>
+  <form method="post" action="{% url 'set_view_as' %}">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" name="role" value="">Back to your view</button>
+  </form>
+</div>
+{% else %}
+<details class="viewas">
+  <summary><i class="ti ti-eye"></i> View as</summary>
+  <form method="post" action="{% url 'set_view_as' %}" class="viewas-menu">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="viewas-lbl">See the app as…</div>
+    <button type="submit" name="role" value="caregiver"><i class="ti ti-heart-handshake"></i> Caregiver</button>
+    <button type="submit" name="role" value="viewer"><i class="ti ti-user-heart"></i> Loved one</button>
+  </form>
+</details>
+{% endif %}
+{% endif %}

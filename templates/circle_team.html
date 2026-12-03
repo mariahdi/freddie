@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Team · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="linkout">Log out</button></form>
+</div>
+<div class="tbar"><h1>Family</h1></div>
+{% if request.GET.welcomed == '1' %}<div class="card" style="background:var(--accent-soft);border-color:transparent"><div style="font-size:13.5px;color:var(--tp)">Welcome email sent 📬</div></div>
+{% elif request.GET.welcomed == '0' %}<div class="card" style="background:var(--bd);border-color:#f0c4c4"><div style="font-size:13px;color:var(--tdr)">Couldn't send — email needs to be set up (Resend key), and the member needs an email on file.</div></div>{% endif %}
+
+{% if can_manage_members %}{% for cm in members %}{% if cm.organizer_requested %}
+<div class="card" style="background:var(--accent-soft);border-color:transparent">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><i class="ti ti-seedling" style="color:var(--accent)"></i><div class="ct" style="margin:0;color:var(--accent)">A step forward 🌱</div></div>
+  <p class="help" style="margin-bottom:10px"><b>{{ cm.user.full_name|default:cm.user.email|shortname }}</b> asked to help manage their own care. Make them an organizer?</p>
+  <form method="post" action="{% url 'approve_organizer' circle.id %}" style="display:flex;gap:8px;align-items:center">{% csrf_token %}
+    <input type="hidden" name="member_id" value="{{ cm.id }}">
+    <button class="btn" name="action" value="approve" style="width:auto">Yes, make organizer</button>
+    <button class="pill" name="action" value="dismiss">Not yet</button>
+  </form>
+</div>
+{% endif %}{% endfor %}{% endif %}
+
+{% if family_link %}
+<div class="card" style="background:var(--accent-soft);border-color:transparent">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><i class="ti ti-link" style="color:var(--accent)"></i><div class="ct" style="margin:0;color:var(--accent)">Invite link</div></div>
+  <p class="help" style="margin-bottom:12px">Anyone with this link can make an account and join <b>{{ circle.name }}</b>. Text it, AirDrop it, share it however — one link, use it as many times as you want.</p>
+  <div style="display:flex;gap:8px">
+    <input type="text" value="{{ family_link.join_link }}" readonly onclick="this.select()" style="flex:1">
+    <button type="button" class="btn" style="width:auto" onclick="navigator.clipboard.writeText('{{ family_link.join_link }}');this.textContent='Copied ✓'">Copy</button>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <button type="button" class="pill" onclick="if(navigator.share){navigator.share({title:'Fred's Village',text:'{{ family_link.share_body|escapejs }}',url:'{{ family_link.join_link }}'})}else{navigator.clipboard.writeText('{{ family_link.join_link }}')}">📤 Share / AirDrop</button>
+    <a class="pill" href="sms:?&body={{ family_link.share_body|urlencode }}">💬 Text</a>
+    <a class="pill" href="mailto:?subject={{ family_link.share_subject|urlencode }}&body={{ family_link.share_body|urlencode }}">✉️ Email</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="ct">Village members</div>
+  {% for cm in members %}
+    <div class="prow"><div class="av {{ cm.user.full_name|default:cm.user.email|avatarcolor }}">{{ cm.user.full_name|default:cm.user.email|initials }}</div>
+      <div class="pi"><div class="pn">{{ cm.user.full_name|default:cm.user.email|shortname }}</div>
+        {% if can_manage_members %}
+          <form method="post" action="{% url 'set_role' circle.id %}" style="margin:4px 0 0">{% csrf_token %}
+            <input type="hidden" name="member_id" value="{{ cm.id }}">
+            <select name="role" onchange="this.form.submit()" style="padding:4px 8px;font-size:13px;width:auto">
+              {% for value, label in roles %}<option value="{{ value }}"{% if cm.role == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </form>
+        {% else %}<div class="ps">{{ cm.get_role_display }}</div>{% endif %}
+      </div>
+      {% if cm.user.phone %}<a class="pill" href="facetime://{{ cm.user.phone }}" style="flex-shrink:0"><i class="ti ti-video"></i> FaceTime</a>{% endif %}
+      {% if can_manage_members and suggestions_on %}<form method="post" action="{% url 'send_welcome' circle.id %}" style="margin:0;flex-shrink:0">{% csrf_token %}<input type="hidden" name="member_id" value="{{ cm.id }}"><button class="pill" type="submit" title="Send the welcome email"><i class="ti ti-mail"></i></button></form>{% endif %}
+    </div>
+    {% if can_manage_members and cm.role == 'viewer' %}
+    <form method="post" action="{% url 'set_loved_config' circle.id %}" style="margin:2px 0 10px 54px">{% csrf_token %}
+      <input type="hidden" name="member_id" value="{{ cm.id }}">
+      <div class="help" style="margin-bottom:5px">What {{ cm.user.full_name|default:cm.user.email|shortname }} can do on her simple screen:</div>
+      <label class="lovedtog"><input type="checkbox" name="meds" value="1" onchange="this.form.submit()" {% if cm.loved_config.meds %}checked{% endif %}> See her meds &amp; mark doses</label>
+      <label class="lovedtog"><input type="checkbox" name="tasks" value="1" onchange="this.form.submit()" {% if cm.loved_config.tasks %}checked{% endif %}> Check off her to-dos</label>
+      <label class="lovedtog"><input type="checkbox" name="notes" value="1" onchange="this.form.submit()" {% if cm.loved_config.notes %}checked{% endif %}> Personal notes &amp; to-dos</label>
+    </form>
+    {% endif %}
+  {% endfor %}
+  {% if can_manage_members %}
+  <div class="help" style="margin-top:10px;line-height:1.7">
+    <b>Organizer</b> — runs the village: money, members & roles.<br>
+    <b>Caregiver</b> — the care team: adds tasks, meds, notes & calendar events.<br>
+    <b>Loved one</b> — a simple view of updates & the calendar. Can send love, can't edit.
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="ct">Providers</div>
+  {% for p in providers %}
+    <div class="prv"><div class="prvh"><div class="av avlg {{ p.name|avatarcolor }}">{{ p.name|initials }}</div><div class="prvi"><div class="prvn">{{ p.name }}</div><div class="prvt">{{ p.get_kind_display }}{% if p.specialty %} · {{ p.specialty }}{% endif %}</div></div></div><div class="prvd">{% if p.org %}<span class="ptag">{{ p.org }}</span>{% endif %}{% if p.phone %}<span class="ptag">{{ p.phone }}</span>{% endif %}{% if p.monthly_cost_cents %}<span class="ptag">${{ p.monthly_cost }}/mo</span>{% endif %}</div></div>
+  {% empty %}<p class="muted">No providers yet — doctors, aides, therapists.</p>{% endfor %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-plus"></i> Add provider</div></summary>
+    <form method="post" action="{% url 'add_provider' circle.id %}">{% csrf_token %}
+      <label>Name</label><input type="text" name="name" placeholder="Dr. Johnson" required>
+      <label>Type</label><select name="kind">{% for value, label in provider_kinds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <label>Specialty / role</label><input type="text" name="specialty" placeholder="Neurologist">
+      <label>Organization</label><input type="text" name="org" placeholder="Howard Univ. Hospital">
+      <label>Phone</label><input type="text" name="phone" placeholder="(202) 555-0141">
+      <label>Monthly cost ($, optional)</label><input type="text" inputmode="decimal" name="monthly_cost" placeholder="960">
+      <label>Pay with (optional)</label><select name="pay_method"><option value="">—</option><option value="venmo">Venmo</option><option value="paypal">PayPal</option><option value="cashapp">Cash App</option><option value="zelle">Zelle</option></select>
+      <label>Their username / handle</label><input type="text" name="pay_handle" placeholder="@username, email, or $cashtag">
+      <button type="submit">Add provider</button>
+    </form>
+  </details>
+</div>
+
+<div class="card">
+  <div class="ct">Start a family call</div>
+  {% if circle.facetime_link %}
+  <form method="post" action="{% url 'start_group_call' circle.id %}">{% csrf_token %}
+    <p class="help" style="margin:0 0 8px">Check who to ring, then start the FaceTime — only the people you pick get a tap-to-join alert.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+      {% for cm in members %}{% if cm.user_id != request.user.pk %}
+      <label class="lovedtog" style="margin:0"><input type="checkbox" name="members" value="{{ cm.user_id }}" checked onchange="this.form.querySelector('[data-callbtn]').disabled=!this.form.querySelector('[name=members]:checked')"> {{ cm.user.full_name|default:cm.user.email|shortname }}</label>
+      {% endif %}{% endfor %}
+    </div>
+    <button type="submit" data-callbtn><i class="ti ti-video"></i> Start FaceTime &amp; ring them</button>
+  </form>
+  {% elif can_manage_members %}
+  <p class="help" style="margin:0 0 8px">Set up a reusable <b>family FaceTime link</b> once, and anyone can start a group call and ring whoever they choose.</p>
+  {% else %}
+  <p class="help" style="margin:0 0 8px">Ask your organizer to add the family FaceTime link, then you can start a group call here.</p>
+  {% endif %}
+
+  {% if can_manage_members %}
+  <details class="add" style="margin-top:8px"><summary><div class="addrow"><i class="ti ti-link"></i> {% if circle.facetime_link %}Change{% else %}Add{% endif %} family FaceTime link</div></summary>
+    <form method="post" action="{% url 'set_facetime_link' circle.id %}">{% csrf_token %}
+      <p class="help" style="margin:8px 0">In the FaceTime app: <b>Create Link → Share → Copy Link</b>, then paste it here. It's reusable — set it once.</p>
+      <label>FaceTime link</label>
+      <input type="url" name="facetime_link" value="{{ circle.facetime_link }}" placeholder="https://facetime.apple.com/join#...">
+      <button type="submit">Save link</button>
+    </form>
+  </details>
+  {% endif %}
+
+  <a class="btn ghost" href="https://meet.google.com/new" target="_blank" rel="noopener" style="margin-top:10px"><i class="ti ti-video"></i> Or start a Google Meet</a>
+  <p class="help" style="margin:7px 0 0">Google Meet works on any device — it makes a fresh link to share (no auto-ring). Or tap <b>FaceTime</b> next to one person above for a 1-on-1.</p>
+</div>
+
+<div class="card">
+  <div class="ct">Coordination meetings</div>
+  {% for mtg in meetings %}
+    <div class="item jt" id="meeting-{{ mtg.id }}">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><strong>{{ mtg.title }}</strong><a class="muted" href="{% url 'meeting_ics' mtg.id %}" style="font-size:13px">Add to calendar</a></div>
+      <div class="help">{{ mtg.scheduled_at|date:"D, M j · g:i A" }}{% if mtg.location %} · {{ mtg.location }}{% endif %}</div>
+      {% if mtg.video_url %}<div class="help">🔗 <a href="{{ mtg.video_url|ensure_scheme }}" target="_blank" rel="noopener">Join call</a></div>{% endif %}
+      {% for a in mtg.attendees.all %}<div class="help">• {{ a.user.full_name|default:a.user.email|shortname }}{% if a.required %} <span class="badge gold">required</span>{% else %} (optional){% endif %} — {{ a.get_response_display }}</div>{% endfor %}
+      {% if mtg.attendees.all and mtg.video_url or mtg.attendees.all and circle.facetime_link %}
+      <form method="post" action="{% url 'start_group_call' circle.id %}" style="margin-top:8px">{% csrf_token %}
+        <input type="hidden" name="link" value="{{ mtg.video_url|default:circle.facetime_link }}">
+        {% for a in mtg.attendees.all %}<input type="hidden" name="members" value="{{ a.user_id }}">{% endfor %}
+        <button class="pill" type="submit"><i class="ti ti-video"></i> Ring attendees now</button>
+      </form>
+      {% endif %}
+      {% if mtg.my_att %}
+      <form method="post" action="{% url 'meeting_respond' circle.id mtg.id %}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">{% csrf_token %}
+        <button name="response" value="acknowledged" class="pill"{% if mtg.my_att.response == 'acknowledged' %} style="background:var(--ta);color:#fff"{% endif %}>Acknowledge</button>
+        <button name="response" value="signed_off" class="pill"{% if mtg.my_att.response == 'signed_off' %} style="background:var(--ta);color:#fff"{% endif %}>Sign off</button>
+        <button name="response" value="declined" class="pill"{% if mtg.my_att.response == 'declined' %} style="background:var(--ta);color:#fff"{% endif %}>Decline</button>
+      </form>
+      {% endif %}
+    </div>
+  {% empty %}<p class="muted">No meetings scheduled yet.</p>{% endfor %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-calendar-plus"></i> Schedule a meeting</div></summary>
+    <form method="post" action="{% url 'meeting_create' circle.id %}">{% csrf_token %}
+      <label>Meeting</label><input type="text" name="title" placeholder="Sunday care check-in" required>
+      <label>When</label><input type="datetime-local" name="scheduled_at" required>
+      <label>Video call link (optional)</label><input type="text" name="video_url" placeholder="Paste a Zoom, Meet, or FaceTime link">
+      <p class="help" style="margin:4px 0 0">FaceTime: open FaceTime → <b>Create Link</b> → Share → Copy Link, then paste the whole thing here.</p>
+      <label>Attendees</label>
+      {% for cm in members %}
+        <div class="item" style="display:flex;align-items:center;gap:10px;padding:8px 0">
+          <label style="margin:0;color:var(--ink);flex:1;display:flex;align-items:center;gap:8px"><input type="checkbox" name="attendees" value="{{ cm.user_id }}" style="width:auto"> {{ cm.user.full_name|default:cm.user.email }}</label>
+          <label style="margin:0;font-size:12px;display:flex;align-items:center;gap:4px"><input type="checkbox" name="required" value="{{ cm.user_id }}" style="width:auto"> required</label>
+        </div>
+      {% endfor %}
+      <button type="submit">Schedule meeting</button>
+    </form>
+  </details>
+</div>
+
+{% include "_circlenav.html" %}
+{% include "_tour.html" %}
+{% endblock %}

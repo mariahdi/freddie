@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Welcome · Willow Village{% endblock %}
+{% block body %}
+<div class="topbar">{% include "_brand.html" %}</div>
+
+<div class="card" style="text-align:center;padding:24px 20px">
+  <h1>One place for our family's care</h1>
+  <p class="sub" style="margin-top:8px">Keep up with appointments, medications, and how things are going — all in one place.</p>
+</div>
+
+<a class="card" href="{% url 'faq' %}" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit">
+  <div class="row-ric" style="background:var(--accent-soft);color:var(--accent)"><i class="ti ti-message-question"></i></div>
+  <div style="flex:1"><div class="pn">Questions &amp; answers</div><div class="ps">Plain answers to common questions</div></div>
+  <i class="ti ti-chevron-right" style="color:var(--tm)"></i>
+</a>
+
+<div class="card">
+  <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px">
+    <div class="row-ric" style="background:var(--accent-soft);color:var(--accent)"><i class="ti ti-layout-grid"></i></div>
+    <div><div class="pn">Everything in one place</div><div class="ps">Appointments, medications, tasks, and day-to-day notes, together.</div></div>
+  </div>
+  <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px">
+    <div class="row-ric" style="background:var(--accent-soft);color:var(--accent)"><i class="ti ti-users"></i></div>
+    <div><div class="pn">Shared with the family</div><div class="ps">Anyone you invite can see what's going on and pitch in.</div></div>
+  </div>
+  <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px">
+    <div class="row-ric" style="background:var(--accent-soft);color:var(--accent)"><i class="ti ti-checkbox"></i></div>
+    <div><div class="pn">Help however you'd like</div><div class="ps">From running an errand to just checking in — as much or as little as works for you.</div></div>
+  </div>
+  <div style="display:flex;gap:12px;align-items:flex-start">
+    <div class="row-ric" style="background:var(--accent-soft);color:var(--accent)"><i class="ti ti-lock"></i></div>
+    <div><div class="pn">Private</div><div class="ps">Only the people you invite can see it.</div></div>
+  </div>
+</div>
+
+<div class="card" style="text-align:center">
+  <a class="btn" href="{% url 'login' %}">Log in</a>
+  <p style="margin-top:12px"><a href="{% url 'faq' %}" class="muted" style="text-decoration:none">Questions &amp; answers →</a></p>
+  <p class="help" style="margin-top:10px">New here? Use the invite link a family member sent you.</p>
+</div>
+
+<div class="card">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="row-ric" style="background:var(--accent-soft);color:var(--accent)"><i class="ti ti-share"></i></div>
+    <div style="flex:1"><div class="pn">Pass it along</div><div class="ps">Share this with other relatives</div></div>
+  </div>
+  <input type="hidden" id="wurl" value="{{ welcome_url }}">
+  <input type="hidden" id="wtext" value="{{ share_text }}">
+  <button type="button" onclick="habbaShare(this)" style="margin-top:12px">Share</button>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <a class="pill" href="mailto:?subject={{ 'An invite to our family on Willow Village'|urlencode }}&body={{ share_text|urlencode }}%0A%0A{{ welcome_url|urlencode }}">✉️ Email</a>
+    <a class="pill" href="sms:?&body={{ share_text|urlencode }}%20{{ welcome_url|urlencode }}">💬 Text</a>
+  </div>
+</div>
+
+<script>
+function habbaShare(btn){
+  var url=document.getElementById('wurl').value, text=document.getElementById('wtext').value;
+  if(navigator.share){ navigator.share({title:'Willow Village', text:text, url:url}).catch(function(){}); }
+  else { if(navigator.clipboard) navigator.clipboard.writeText(text+' '+url); btn.textContent='Copied — paste it to your family'; }
+}
+</script>
+{% endblock %}

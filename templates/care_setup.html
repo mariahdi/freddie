@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Set up your care plan · Willow Village{% endblock %}
+{% block body %}
+{% include "_brand.html" %}
+<div class="wizbar"><div class="wizfill" id="wizfill" style="width:16%"></div></div>
+<form method="post" id="setupform">{% csrf_token %}
+
+  <div class="wizstep on" data-step="1">
+    <div class="card">
+      <h1>Who are you caring for?</h1>
+      <p class="sub">You can change this anytime.</p>
+      <label>Their name</label>
+      <input type="text" name="recipient_name" value="{{ recipient.name|default:'' }}" placeholder="Grandma Mae">
+    </div>
+    <button type="button" class="btn" onclick="wizGo(2)">Continue</button>
+  </div>
+
+  <div class="wizstep" data-step="2">
+    <div class="card">
+      <h1>When's their birthday?</h1>
+      <p class="sub">So we can remind you. Optional.</p>
+      <label>Birthday</label>
+      <input type="date" name="recipient_dob" value="{{ recipient.dob|date:'Y-m-d' }}">
+    </div>
+    <button type="button" class="btn" onclick="wizGo(3)">Continue</button>
+    <button type="button" class="btn ghost" onclick="wizGo(1)">Back</button>
+  </div>
+
+  <div class="wizstep" data-step="3">
+    <div class="card">
+      <h1>What would you like to keep track of?</h1>
+      <p class="sub">Tap the ones you want — you don't have to know everything.</p>
+      <div>
+        {% for value, label in topics_all %}
+        <label class="chip {% if value in sel_topics %}sel{% endif %}"><input type="checkbox" name="topics" value="{{ value }}" {% if value in sel_topics %}checked{% endif %} hidden onchange="this.parentNode.classList.toggle('sel', this.checked)">{{ label }}</label>
+        {% endfor %}
+      </div>
+    </div>
+    <button type="button" class="btn" onclick="wizGo(4)">Continue</button>
+    <button type="button" class="btn ghost" onclick="wizGo(2)">Back</button>
+  </div>
+
+  <div class="wizstep" data-step="4">
+    <div class="card">
+      <h1>Medication reminders?</h1>
+      <p class="sub">When should we remind you?</p>
+      <label class="opt" onclick="optpick(this)"><input type="radio" name="notify_medications" value="off" hidden>Don't remind me</label>
+      <label class="opt sel" onclick="optpick(this)"><input type="radio" name="notify_medications" value="due" checked hidden>When a dose is due<span class="os">The moment it's time</span></label>
+      <label class="opt" onclick="optpick(this)"><input type="radio" name="notify_medications" value="daily" hidden>Once a day<span class="os">A single daily summary</span></label>
+    </div>
+    <button type="button" class="btn" onclick="wizGo(5)">Continue</button>
+    <button type="button" class="btn ghost" onclick="wizGo(3)">Back</button>
+  </div>
+
+  <div class="wizstep" data-step="5">
+    <div class="card">
+      <h1>Appointment reminders?</h1>
+      <p class="sub">A heads-up before doctor visits.</p>
+      <label class="opt" onclick="optpick(this)"><input type="radio" name="notify_appointments" value="off" hidden>Don't remind me</label>
+      <label class="opt sel" onclick="optpick(this)"><input type="radio" name="notify_appointments" value="before" checked hidden>The day before</label>
+      <label class="opt" onclick="optpick(this)"><input type="radio" name="notify_appointments" value="morning" hidden>The morning of</label>
+    </div>
+    <button type="button" class="btn" onclick="wizGo(6)">Continue</button>
+    <button type="button" class="btn ghost" onclick="wizGo(4)">Back</button>
+  </div>
+
+  <div class="wizstep" data-step="6">
+    <div class="card">
+      <h1>Birthday reminders?</h1>
+      <p class="sub">For birthdays and important dates.</p>
+      <label class="opt sel" onclick="optpick(this)"><input type="radio" name="notify_dates" value="on" checked hidden>Yes, remind me</label>
+      <label class="opt" onclick="optpick(this)"><input type="radio" name="notify_dates" value="off" hidden>No thanks</label>
+    </div>
+    <button type="submit" class="btn">Finish setup</button>
+    <button type="button" class="btn ghost" onclick="wizGo(5)">Back</button>
+  </div>
+
+</form>
+<script>
+function wizGo(n){
+  document.querySelectorAll(".wizstep").forEach(function(s){s.classList.toggle("on",(+s.dataset.step)===n);});
+  document.getElementById("wizfill").style.width=Math.round(n/6*100)+"%";
+  window.scrollTo(0,0);
+}
+function optpick(el){
+  var inp=el.querySelector("input");inp.checked=true;
+  var g=document.getElementsByName(inp.name);
+  for(var j=0;j<g.length;j++){g[j].parentNode.classList.remove("sel");}
+  el.classList.add("sel");
+}
+</script>
+{% endblock %}

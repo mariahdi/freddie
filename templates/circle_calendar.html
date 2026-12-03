@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Calendar · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Calendar</h1></div>
+
+{% if request.GET.added %}
+<div class="card" style="background:var(--accent-soft);border-color:transparent;display:flex;gap:10px;align-items:flex-start">
+  <i class="ti ti-calendar-check" style="color:var(--accent);font-size:18px;margin-top:1px"></i>
+  <div style="font-size:13.5px;color:var(--tp)">Added {{ request.GET.added }} event{{ request.GET.added|pluralize }} to the calendar.{% if request.GET.skipped and request.GET.skipped != "0" %} {{ request.GET.skipped }} line{{ request.GET.skipped|pluralize }} couldn't be read and were skipped.{% endif %}</div>
+</div>
+{% endif %}
+{% if request.GET.cleared %}
+<div class="card" style="background:var(--accent-soft);border-color:transparent;display:flex;gap:10px;align-items:flex-start">
+  <i class="ti ti-trash" style="color:var(--accent);font-size:18px;margin-top:1px"></i>
+  <div style="font-size:13.5px;color:var(--tp)">Removed {{ request.GET.cleared }} event{{ request.GET.cleared|pluralize }} from the calendar.</div>
+</div>
+{% endif %}
+{% if request.GET.scanerr %}
+<div class="card" style="background:var(--bd);border-color:#f0c4c4;display:flex;gap:10px;align-items:flex-start">
+  <i class="ti ti-photo-x" style="color:var(--tdr);font-size:18px;margin-top:1px"></i>
+  <div style="font-size:13px;color:var(--tdr);line-height:1.5">
+    {% if request.GET.scanerr == 'no_key' %}Photo scanning needs the AI feature turned on (an Anthropic API key on the server). Until then, use <b>“Paste a schedule”</b> below to add events as text.
+    {% elif request.GET.scanerr == 'no_images' %}No photo came through — pick the calendar photo(s) again and wait for “ready” before tapping the button.
+    {% elif request.GET.scanerr == 'empty' %}I read the photo but couldn’t pick out any events. Try a clearer, straight-on photo — or use <b>“Paste a schedule”</b> below.
+    {% else %}Couldn’t read that photo just now. Try again with a clearer shot, or use <b>“Paste a schedule”</b> below to add events as text.{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div style="display:flex;gap:6px;justify-content:center;margin-bottom:10px">
+    <a href="?calendar=grandma&view={{ cal.view }}&d={{ cal.anchor }}{{ cal.mode_qs }}" class="pill{% if cal.calendar == 'grandma' %} sel{% endif %}" style="font-weight:600;{% if cal.calendar == 'grandma' %}background:var(--ta);color:#fff{% endif %}">Grandma's</a>
+    <a href="?calendar=community&view={{ cal.view }}&d={{ cal.anchor }}" class="pill{% if cal.calendar == 'community' %} sel{% endif %}" style="font-weight:600;{% if cal.calendar == 'community' %}background:var(--ta);color:#fff{% endif %}">Community</a>
+  </div>
+  {% if cal.calendar == 'grandma' and cal.view != 'day' %}
+  <div style="display:flex;gap:6px;justify-content:center;margin-bottom:10px">
+    <a href="?view={{ cal.view }}&d={{ cal.anchor }}{{ cal.types_qs }}" class="pill{% if cal.mode == 'events' %} sel{% endif %}" style="{% if cal.mode == 'events' %}background:var(--ta);color:#fff{% endif %}">📅 Events</a>
+    <a href="?view={{ cal.view }}&d={{ cal.anchor }}{{ cal.types_qs }}&mode=days" class="pill{% if cal.mode == 'days' %} sel{% endif %}" style="{% if cal.mode == 'days' %}background:var(--ta);color:#fff{% endif %}">🌈 How days went</a>
+  </div>
+  {% endif %}
+  <div style="display:flex;gap:6px;justify-content:center;margin-bottom:12px">
+    <a href="?view=month&d={{ cal.anchor }}{{ cal.types_qs }}{{ cal.mode_qs }}" class="pill{% if cal.view == 'month' %} sel{% endif %}" style="{% if cal.view == 'month' %}background:var(--ta);color:#fff{% endif %}">Month</a>
+    <a href="?view=week&d={{ cal.anchor }}{{ cal.types_qs }}" class="pill{% if cal.view == 'week' %} sel{% endif %}" style="{% if cal.view == 'week' %}background:var(--ta);color:#fff{% endif %}">Week</a>
+    <a href="?view=day&d={{ cal.anchor }}{{ cal.types_qs }}" class="pill{% if cal.view == 'day' %} sel{% endif %}" style="{% if cal.view == 'day' %}background:var(--ta);color:#fff{% endif %}">Day</a>
+  </div>
+  <div class="tbar" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px">
+    <a href="?view={{ cal.view }}&d={{ cal.prev_d }}{{ cal.types_qs }}{{ cal.mode_qs }}" class="muted" style="text-decoration:none;font-size:24px;line-height:1">‹</a>
+    <div style="font-size:17px;font-weight:700;text-align:center">{{ cal.label }}</div>
+    <a href="?view={{ cal.view }}&d={{ cal.next_d }}{{ cal.types_qs }}{{ cal.mode_qs }}" class="muted" style="text-decoration:none;font-size:24px;line-height:1">›</a>
+  </div>
+
+  {% if cal.grid %}
+  <div class="cal">
+    {% for wd in cal.weekdays %}<div class="cah">{{ wd }}</div>{% endfor %}
+    {% for week in cal.grid %}{% for c in week %}
+      <a href="?view=day&d={{ c.iso }}{{ cal.types_qs }}{{ cal.mode_qs }}" class="cd{% if c.out %} out{% endif %}{% if c.today %} today{% endif %}" style="text-decoration:none{% if c.moodbg %};background:{{ c.moodbg }}{% endif %}">{{ c.day }}<div class="cdots">{% if cal.mode == 'days' %}{% for col in c.wb %}<span class="cdot" style="background:{{ col }}"></span>{% endfor %}{% else %}{% for col in c.dots %}<span class="cdot" style="background:{{ col }}"></span>{% endfor %}{% endif %}</div></a>
+    {% endfor %}{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if cal.calendar == 'grandma' and cal.mode != 'days' %}
+  <form method="get" style="display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 4px;padding-top:12px;border-top:.5px solid var(--b)">
+    <input type="hidden" name="view" value="{{ cal.view }}"><input type="hidden" name="d" value="{{ cal.anchor }}"><input type="hidden" name="tset" value="1">
+    <span class="help" style="width:100%;margin-bottom:2px">Show:</span>
+    {% for t in cal.types %}
+    <label class="chip{% if t.on %} sel{% endif %}" style="{% if t.on %}background:{{ t.color }};color:#fff;border-color:{{ t.color }}{% endif %}"><input type="checkbox" name="types" value="{{ t.key }}" {% if t.on %}checked{% endif %} hidden onchange="this.form.submit()">{{ t.label }}</label>
+    {% endfor %}
+  </form>
+  {% endif %}
+
+  {% if cal.mode == 'days' %}
+  <div style="display:flex;flex-wrap:wrap;gap:10px 14px;margin:14px 0 2px;padding-top:12px;border-top:.5px solid var(--b)">
+    {% for label, color in cal.wb_legend %}
+    <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tm)"><span style="width:11px;height:11px;border-radius:50%;background:{{ color }};flex-shrink:0"></span>{{ label }}</span>
+    {% endfor %}
+    <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tm)"><span style="width:38px;height:11px;border-radius:6px;background:linear-gradient(90deg,#7C9A46,#F5F5F0,#C0552F);flex-shrink:0;box-shadow:0 0 0 .5px rgba(46,50,43,.15)"></span>Pain: low → high</span>
+  </div>
+  <p class="help" style="margin-top:8px">Day colour is how she felt (from the Journal). The dots show pain, appetite &amp; whether meds were on time — tap a day to see the details.</p>
+  {% endif %}
+
+  {% if cal.calendar != 'community' %}
+  {% for day in cal.days %}
+  <div style="{% if not forloop.first %}border-top:.5px solid var(--b);{% endif %}padding:9px 0 3px">
+    <div style="font-size:12px;font-weight:700;color:{% if day.today %}var(--accent){% else %}var(--tm){% endif %};margin-bottom:3px">{{ day.label }}{% if day.today %} · Today{% endif %}</div>
+    {% for e in day.events %}
+    <a href="{{ e.link }}" style="display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px;line-height:1.3;text-decoration:none;color:inherit">
+      <span style="width:7px;height:7px;border-radius:50%;background:{{ e.color }};flex-shrink:0"></span>
+      <span style="color:var(--tm);font-size:12.5px;flex-shrink:0;min-width:46px">{{ e.time|default:"all day" }}</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ e.title }}</span>
+      {% if e.who %}<span style="color:var(--tm);font-size:12px;font-weight:600;flex-shrink:0">{{ e.who }}</span>{% endif %}
+      <i class="ti ti-chevron-right" style="color:var(--tm);font-size:14px;flex-shrink:0"></i>
+    </a>
+    {% empty %}<div class="help" style="padding:1px 0 4px">—</div>{% endfor %}
+  </div>
+  {% empty %}
+  {% if cal.view != 'month' %}<p class="muted">Nothing scheduled.</p>{% endif %}
+  {% endfor %}
+  {% endif %}
+
+  <details class="add" style="margin-top:14px;border-top:.5px solid var(--b);padding-top:10px">
+    <summary><div class="addrow"><i class="ti ti-calendar-plus"></i> Add to your phone's calendar</div></summary>
+    <p class="help" style="margin:10px 0">See all of these in your Google or Apple Calendar — it stays up to date on its own.</p>
+    <a class="btn" href="{{ cal_feed_webcal }}">Add to my calendar app</a>
+    <p class="help" style="margin:14px 0 6px">Or in Google Calendar, choose <b>Other calendars → From URL</b> and paste:</p>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="feedurl" value="{{ cal_feed_url }}" readonly onclick="this.select()" style="flex:1">
+      <button type="button" class="btn ghost" style="width:auto" onclick="var i=document.getElementById('feedurl');i.select();if(navigator.clipboard)navigator.clipboard.writeText(i.value);this.textContent='Copied';">Copy</button>
+    </div>
+    <p class="help" style="margin-top:10px">Anyone with this link can see the schedule — share it only with family.</p>
+  </details>
+</div>
+
+{% if can_edit_care %}
+<details class="addmenu" id="addmenu">
+  <summary class="addmenu-btn"><i class="ti ti-plus"></i> Add to calendar</summary>
+  <div class="addmenu-list">
+
+    {% if recipients %}
+    <details class="add"><summary><div class="addrow"><i class="ti ti-stethoscope"></i> Appointment</div></summary>
+      <form method="post" action="{% url 'add_appointment' circle.id %}">{% csrf_token %}
+        <label>What</label><input type="text" name="title" placeholder="Dr. Johnson — cardiology" required>
+        <label>For</label><select name="care_recipient" required>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+        <label>When</label><input type="datetime-local" name="starts_at" required>
+        <label>Where</label><input type="text" name="location" placeholder="MedStar">
+        <button type="submit">Add appointment</button>
+      </form>
+    </details>
+
+    <details class="add"><summary><div class="addrow"><i class="ti ti-sparkles"></i> Activities she'll enjoy</div></summary>
+      <p class="help" style="margin:8px 0">Scan or paste a calendar. Pick the ones she'd like (they go on <b>Grandma's</b> as activities), or add them all to the <b>Community</b> calendar to browse.</p>
+      <details class="add"><summary><div class="addrow"><i class="ti ti-camera"></i> Scan a calendar photo</div></summary>
+        <p class="help" style="margin:8px 0">Take or upload photo(s) of a printed or on-screen calendar. This can take a few seconds.</p>
+        <form method="post" action="{% url 'events_scan' circle.id %}">{% csrf_token %}
+          <label>For</label><select name="care_recipient" required>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+          <label>Year</label><input type="text" inputmode="numeric" name="year" value="{% now 'Y' %}">
+          <label>Calendar photo(s)</label>
+          <input type="file" accept="image/*" multiple onchange="habbaScan(this)">
+          <div id="scanbox"></div>
+          <div id="scanstatus" class="help" style="margin-top:6px"></div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:400"><input type="checkbox" name="community" value="1" style="width:auto"> Add all to the <b>Community</b> calendar (skip the quiz)</label>
+          <button type="submit" id="scanbtn">Read events from photo →</button>
+        </form>
+      </details>
+      <details class="add"><summary><div class="addrow"><i class="ti ti-clipboard-plus"></i> Paste a schedule</div></summary>
+        <p class="help" style="margin:8px 0">One event per line, like <code>7/22 11:00am Cousins Maine Lobster Truck</code></p>
+        <form method="post" action="{% url 'events_browse' circle.id %}">{% csrf_token %}
+          <label>For</label><select name="care_recipient" required>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+          <label>Year</label><input type="text" inputmode="numeric" name="year" value="{% now 'Y' %}">
+          <label>Events (one per line)</label>
+          <textarea name="events" rows="7" placeholder="7/22 11:00am Cousins Maine Lobster Truck&#10;7/23 12:15pm Gorgeous Grandma Dessert Bar"></textarea>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:400"><input type="checkbox" name="community" value="1" style="width:auto"> Add all to the <b>Community</b> calendar (skip the quiz)</label>
+          <button type="submit">Next: choose events →</button>
+        </form>
+      </details>
+    </details>
+    {% endif %}
+
+    <details class="add"><summary><div class="addrow"><i class="ti ti-cake"></i> Birthday / important date</div></summary>
+      <form method="post" action="{% url 'add_date' circle.id %}">{% csrf_token %}
+        <label>What</label><input type="text" name="title" placeholder="Grandma &amp; Grandpa's anniversary" required>
+        <label>Date</label><input type="date" name="on_date" required>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" name="recurring" checked style="width:auto"> Repeats every year</label>
+        <button type="submit">Add date</button>
+      </form>
+    </details>
+
+    {% if members %}
+    <details class="add"><summary><div class="addrow"><i class="ti ti-users"></i> Family visit</div></summary>
+      <form method="post" action="{% url 'meeting_create' circle.id %}">{% csrf_token %}
+        <input type="hidden" name="return" value="calendar">
+        <label>What</label><input type="text" name="title" placeholder="Sunday visit with the grandkids" required>
+        <label>When</label><input type="datetime-local" name="scheduled_at" required>
+        <label>Video call link (optional)</label><input type="text" name="video_url" placeholder="Zoom, Meet, or FaceTime link">
+        <label>Who's coming</label>
+        {% for cm in members %}
+          <div class="item" style="display:flex;align-items:center;gap:10px;padding:8px 0">
+            <label style="margin:0;color:var(--ink);flex:1;display:flex;align-items:center;gap:8px"><input type="checkbox" name="attendees" value="{{ cm.user_id }}" style="width:auto"> {{ cm.user.full_name|default:cm.user.email|shortname }}</label>
+          </div>
+        {% endfor %}
+        <button type="submit">Add family visit</button>
+      </form>
+    </details>
+    {% endif %}
+
+  </div>
+</details>
+{% endif %}
+
+{% if cal.calendar == 'community' %}
+<div class="sh">Community events</div>
+<div class="card">
+  <p class="help" style="margin-bottom:10px">The facility's full schedule. Tap a type to narrow it down, then <b>+ Hers</b> on the ones she's going to.</p>
+  {% if community_cats %}
+  <div class="catfilter">
+    <button type="button" class="chip sel" data-cat="all" onclick="filterCat(this)">All · {{ community|length }}</button>
+    {% for cat in community_cats %}<button type="button" class="chip" data-cat="{{ cat.key }}" onclick="filterCat(this)">{{ cat.label }} · {{ cat.count }}</button>{% endfor %}
+  </div>
+  {% endif %}
+  <div class="commlist" id="commlist">
+    {% for c in community %}
+    <div class="commrow" data-cat="{{ c.cat_key }}" id="comm-{{ c.id }}">
+      <span class="commwhen">{{ c.starts_at|date:"M j" }}<b>{{ c.starts_at|date:"g:i A" }}</b></span>
+      <span class="commtitle">{{ c.title }}</span>
+      {% if c.on_hers %}<span class="pay-btn sub commadd">✓ Hers</span>
+      {% elif can_edit_care %}<form method="post" action="{% url 'copy_to_grandmas' circle.id c.id %}" class="commaddf" onsubmit="return addHers(this,'{{ c.id }}')">{% csrf_token %}<button class="pay-btn commadd">+ Hers</button></form>{% endif %}
+    </div>
+    {% empty %}<p class="muted">No community events yet — add one from <b>＋ Add → Activities she'll enjoy</b> and check "Add all to the Community calendar".</p>{% endfor %}
+  </div>
+</div>
+<script>
+function filterCat(btn){
+  var cat=btn.getAttribute('data-cat');
+  var f=btn.parentNode; f.querySelectorAll('.chip').forEach(function(c){c.classList.toggle('sel',c===btn);});
+  document.querySelectorAll('#commlist .commrow').forEach(function(r){
+    r.style.display=(cat==='all'||r.getAttribute('data-cat')===cat)?'':'none';
+  });
+  document.getElementById('commlist').scrollTop=0;
+}
+function addHers(form,id){
+  var fd=new FormData(form);
+  fetch(form.action,{method:'POST',body:fd,headers:{'X-Requested-With':'XMLHttpRequest'}}).catch(function(){});
+  var ok=document.createElement('span'); ok.className='pay-btn sub commadd'; ok.textContent='✓ Hers';
+  form.replaceWith(ok);
+  return false;
+}
+</script>
+{% endif %}
+
+<div class="sh">Appointments</div>
+<div class="card">
+  {% for ap in appointments %}
+    <div id="appt-{{ ap.id }}" class="jt" style="padding:8px 0;border-bottom:.5px solid var(--b)">
+      <div class="appt" style="border:0;padding:0"><div class="dot"></div><div style="flex:1"><div class="an">{{ ap.title }}</div><div class="at">{{ ap.starts_at|date:"D, M j · g:i A" }}{% if ap.care_recipient %} · {{ ap.care_recipient.name }}{% endif %}{% if ap.location %} · {{ ap.location }}{% endif %}</div></div></div>
+      <div style="margin-left:22px;margin-top:4px;display:flex;gap:16px">
+        <a href="{{ ap.gcal_url }}" target="_blank" rel="noopener" class="muted" style="font-size:12.5px;text-decoration:none"><i class="ti ti-brand-google"></i> Add to Google Calendar</a>
+      </div>
+      {% if can_edit_care %}<details class="add" style="margin:2px 0 0 22px"><summary><span class="muted" style="font-size:12.5px">Edit</span></summary>
+        <form method="post" action="{% url 'edit_appointment' circle.id ap.id %}">{% csrf_token %}
+          <label>What</label><input type="text" name="title" value="{{ ap.title }}" required>
+          <label>When</label><input type="datetime-local" name="starts_at" value="{{ ap.starts_local }}" required>
+          <label>Where</label><input type="text" name="location" value="{{ ap.location }}">
+          <div style="display:flex;gap:8px"><button type="submit">Save</button><button type="submit" name="delete" value="1" class="btn ghost" style="width:auto" onclick="return confirm('Delete this event?')">Delete</button></div>
+        </form>
+      </details>{% endif %}
+    </div>
+  {% empty %}<p class="muted">No appointments scheduled. Add one with <b>＋ Add</b> above.</p>{% endfor %}
+</div>
+
+<div class="sh">Activities</div>
+<div class="card">
+  {% for ap in activities %}
+    <div id="appt-{{ ap.id }}" class="jt" style="padding:8px 0;border-bottom:.5px solid var(--b)">
+      <div class="appt" style="border:0;padding:0"><div class="dot" style="background:#B8690E"></div><div style="flex:1"><div class="an">{{ ap.title }}</div><div class="at">{{ ap.starts_at|date:"D, M j · g:i A" }}{% if ap.location %} · {{ ap.location }}{% endif %}</div></div></div>
+      {% if can_edit_care %}<details class="add" style="margin:2px 0 0 22px"><summary><span class="muted" style="font-size:12.5px">Edit</span></summary>
+        <form method="post" action="{% url 'edit_appointment' circle.id ap.id %}">{% csrf_token %}
+          <label>What</label><input type="text" name="title" value="{{ ap.title }}" required>
+          <label>When</label><input type="datetime-local" name="starts_at" value="{{ ap.starts_local }}" required>
+          <label>Where</label><input type="text" name="location" value="{{ ap.location }}">
+          <div style="display:flex;gap:8px"><button type="submit">Save</button><button type="submit" name="delete" value="1" class="btn ghost" style="width:auto" onclick="return confirm('Delete this event?')">Delete</button></div>
+        </form>
+      </details>{% endif %}
+    </div>
+  {% empty %}<p class="muted">No activities yet — find some with <b>＋ Add → Activities she'll enjoy</b>.</p>{% endfor %}
+  {% if all_events and can_edit_care %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-trash"></i> Remove or clear events</div></summary>
+    <p class="help" style="margin:8px 0">Tick the ones to remove, or clear the whole calendar at once.</p>
+    <form method="post" action="{% url 'delete_events' circle.id %}">{% csrf_token %}
+      <div style="max-height:260px;overflow:auto;margin-bottom:8px">
+        {% for ap in all_events %}
+        <label style="display:flex;align-items:center;gap:10px;padding:5px 0"><input type="checkbox" name="pick" value="{{ ap.id }}" style="width:auto">{{ ap.title }} <span class="help">{{ ap.starts_at|date:"M j" }}</span></label>
+        {% endfor %}
+      </div>
+      <div style="display:flex;gap:8px">
+        <button type="submit">Delete selected</button>
+        <button type="submit" name="all" value="1" class="btn ghost" style="width:auto;color:var(--tdr)" onclick="return confirm('Delete ALL {{ all_events|length }} events from the calendar? This can\'t be undone.')">Clear all events</button>
+      </div>
+    </form>
+  </details>
+  {% endif %}
+</div>
+
+<div class="sh">Important dates</div>
+<div class="card">
+  {% for d in important_dates %}
+    <div id="date-{{ d.id }}" class="jt" style="padding:6px 0;border-bottom:.5px solid var(--b)">
+      <div class="fi" style="border:0;padding:0"><div><div class="fn">{{ d.title }}</div><div class="fsb">{{ d.on_date|date:"M j" }}{% if d.recurring %} · every year{% endif %}</div></div><i class="ti ti-cake" style="color:#72243E;font-size:18px"></i></div>
+      {% if can_edit_care %}<details class="add" style="margin-top:2px"><summary><span class="muted" style="font-size:12.5px">Edit</span></summary>
+        <form method="post" action="{% url 'edit_date' circle.id d.id %}">{% csrf_token %}
+          <label>What</label><input type="text" name="title" value="{{ d.title }}" required>
+          <label>Date</label><input type="date" name="on_date" value="{{ d.on_date|date:'Y-m-d' }}" required>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" name="recurring" {% if d.recurring %}checked{% endif %} style="width:auto"> Repeats every year</label>
+          <div style="display:flex;gap:8px"><button type="submit">Save</button><button type="submit" name="delete" value="1" class="btn ghost" style="width:auto" onclick="return confirm('Delete this date?')">Delete</button></div>
+        </form>
+      </details>{% endif %}
+    </div>
+  {% empty %}<p class="muted">No dates yet — add birthdays &amp; anniversaries with <b>＋ Add</b>.</p>{% endfor %}
+</div>
+
+<div class="sh">Family visits</div>
+<div class="card">
+  {% for mtg in meetings %}
+    <div class="appt"><div class="dot" style="background:#1D9E75"></div><div><div class="an">{{ mtg.title }}</div><div class="at">{{ mtg.scheduled_at|date:"D, M j · g:i A" }}{% if mtg.video_url %} · <a href="{{ mtg.video_url|ensure_scheme }}" target="_blank" rel="noopener">Join call</a>{% endif %}</div></div></div>
+  {% empty %}<p class="muted">No family visits scheduled — add one with <b>＋ Add</b>.</p>{% endfor %}
+</div>
+
+<script>
+function habbaScan(input){
+  var files=input.files; if(!files.length) return;
+  var box=document.getElementById('scanbox'); box.innerHTML='';
+  var status=document.getElementById('scanstatus'), btn=document.getElementById('scanbtn');
+  var done=0; btn.disabled=true; status.textContent='Preparing photos…';
+  Array.prototype.forEach.call(files, function(f){
+    var img=new Image(), url=URL.createObjectURL(f);
+    img.onload=function(){
+      var max=1568,w=img.width,h=img.height;
+      if(w>max||h>max){ if(w>h){h=Math.round(h*max/w);w=max;} else {w=Math.round(w*max/h);h=max;} }
+      var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      var hid=document.createElement('input'); hid.type='hidden'; hid.name='images';
+      hid.value=cv.toDataURL('image/jpeg',0.85); box.appendChild(hid);
+      URL.revokeObjectURL(url); done++;
+      status.textContent=done+' of '+files.length+' photo(s) ready';
+      if(done===files.length) btn.disabled=false;
+    };
+    img.src=url;
+  });
+}
+document.addEventListener('submit', function(e){
+  var b=e.target.querySelector('#scanbtn'); if(b){ b.textContent='Reading…'; b.disabled=true; }
+});
+</script>
+
+{% include "_circlenav.html" %}
+{% include "_tour.html" %}
+{% endblock %}

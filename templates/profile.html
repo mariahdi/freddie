@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}My profile · Willow Village{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'dashboard' %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← Villages</a>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="linkout">Log out</button></form>
+</div>
+<div class="tbar"><h1>My profile</h1><p>Update your name and number anytime</p></div>
+
+{% if saved %}
+<div class="card" style="background:var(--accent-soft);border-color:transparent;display:flex;gap:10px;align-items:flex-start">
+  <i class="ti ti-circle-check" style="color:var(--accent);font-size:18px;margin-top:1px"></i>
+  <div style="font-size:13.5px;color:var(--tp)">Saved ✓</div>
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="post">{% csrf_token %}
+    <label>Your name</label>
+    <input type="text" name="full_name" value="{{ user.full_name }}" placeholder="Michael Harris" required>
+
+    <label>Cell phone</label>
+    <input type="tel" name="phone" value="{{ user.phone }}" placeholder="(202) 555-0143" inputmode="tel">
+    <p class="help" style="margin:6px 0 0">Used for FaceTime and text updates. Only your family in the village can see it.</p>
+
+    <label style="margin-top:14px">Email (sign-in)</label>
+    <input type="text" value="{{ user.email }}" readonly style="opacity:.6">
+    <p class="help" style="margin:6px 0 0">This is how you log in — it can't be changed here.</p>
+
+    <button type="submit" style="margin-top:16px">Save</button>
+  </form>
+</div>
+{% endblock %}

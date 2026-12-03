@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Care · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Care</h1><p>Tasks, medications, appointments, journal</p></div>
+
+<div class="card">
+  <div class="tbar" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px">
+    <a href="?y={{ cal.prev_y }}&m={{ cal.prev_m }}" class="muted" style="text-decoration:none;font-size:24px;line-height:1">‹</a>
+    <div style="font-size:17px;font-weight:700">{{ cal.label }}</div>
+    <a href="?y={{ cal.next_y }}&m={{ cal.next_m }}" class="muted" style="text-decoration:none;font-size:24px;line-height:1">›</a>
+  </div>
+  <div class="cal">
+    {% for wd in cal.weekdays %}<div class="cah">{{ wd }}</div>{% endfor %}
+    {% for week in cal.grid %}{% for c in week %}
+      <div class="cd{% if c.out %} out{% endif %}{% if c.today %} today{% endif %}">{{ c.day }}<div class="cdots">{% for col in c.dots %}<span class="cdot" style="background:{{ col }}"></span>{% endfor %}</div></div>
+    {% endfor %}{% endfor %}
+  </div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px">
+    {% for name, col in cal.legend %}<span style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--tm)"><span style="width:9px;height:9px;border-radius:50%;background:{{ col }}"></span>{{ name }}</span>{% endfor %}
+  </div>
+  {% if cal.events %}
+  <div style="border-top:.5px solid var(--b);margin-top:14px;padding-top:6px">
+    {% for e in cal.events %}
+    <div class="item" style="display:flex;gap:12px;align-items:flex-start">
+      <div style="width:38px;flex-shrink:0;text-align:center">
+        <div style="font-size:11px;color:var(--tm);text-transform:uppercase">{{ e.date|date:"D" }}</div>
+        <div style="font-size:18px;font-weight:700">{{ e.date|date:"j" }}</div>
+      </div>
+      <div style="flex:1">
+        <div class="row-rn"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{{ e.color }};margin-right:7px"></span>{{ e.title }}</div>
+        <div class="row-rs">{{ e.type }}{% if e.sub %} · {{ e.sub }}{% endif %}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <details class="add" style="margin-top:14px;border-top:.5px solid var(--b);padding-top:10px">
+    <summary><div class="addrow"><i class="ti ti-calendar-plus"></i> Add to your phone's calendar</div></summary>
+    <p class="help" style="margin:10px 0">See all of these in your Google or Apple Calendar — it stays up to date on its own.</p>
+    <a class="btn" href="{{ cal_feed_webcal }}">Add to my calendar app</a>
+    <p class="help" style="margin:14px 0 6px">Or in Google Calendar, choose <b>Other calendars → From URL</b> and paste:</p>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="feedurl" value="{{ cal_feed_url }}" readonly onclick="this.select()" style="flex:1">
+      <button type="button" class="btn ghost" style="width:auto" onclick="var i=document.getElementById('feedurl');i.select();if(navigator.clipboard)navigator.clipboard.writeText(i.value);this.textContent='Copied';">Copy</button>
+    </div>
+    <p class="help" style="margin-top:10px">Anyone with this link can see the schedule — share it only with family.</p>
+  </details>
+</div>
+
+{% if not recipients %}
+<div class="card"><p class="muted">Add Fred on the Home tab first — then you can log medications, appointments, and journal entries for them.</p></div>
+{% endif %}
+
+<div class="sh">Tasks</div>
+<div class="card">
+  {% for t in tasks %}
+    <div class="tsk">
+      <form method="post" action="{% url 'toggle_task' circle.id t.id %}" style="margin:0;width:auto">{% csrf_token %}<button class="tc {% if t.status == 'done' %}done{% endif %}">{% if t.status == 'done' %}<i class="ti ti-check"></i>{% endif %}</button></form>
+      <div class="tt"><div class="tn {% if t.status == 'done' %}done{% endif %}">{{ t.title }}</div><div class="tsb">{% if t.care_recipient %}{{ t.care_recipient.name }}{% endif %}{% if t.assigned_to %} · {{ t.assigned_to.full_name|default:t.assigned_to.email }}{% endif %}{% if t.due_at %} · due {{ t.due_at|date:"M j, g:i A" }}{% endif %}{% if t.completed_by %} · done by {{ t.completed_by.full_name|default:t.completed_by.email }}{% endif %}</div></div>
+    </div>
+  {% empty %}<p class="muted">No tasks yet.</p>{% endfor %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-plus"></i> Add task</div></summary>
+    <form method="post" action="{% url 'add_task' circle.id %}">{% csrf_token %}
+      <label>Task</label><textarea name="title" rows="1" placeholder="Blood pressure check" required></textarea>
+      <p class="muted" style="margin:4px 0 8px;font-size:13px">Paste a list to add several at once — one per line.</p>
+      {% if recipients %}<label>For</label><select name="care_recipient"><option value="">Whole village</option>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>{% endif %}
+      <label>Assign to</label><select name="assigned_to"><option value="">Anyone</option>{% for cm in members %}<option value="{{ cm.user_id }}">{{ cm.user.full_name|default:cm.user.email }}</option>{% endfor %}</select>
+      <label>Due (optional)</label><input type="datetime-local" name="due_at">
+      <button type="submit">Add task</button>
+    </form>
+  </details>
+</div>
+
+<div class="sh">Medications</div>
+<div class="card">
+  {% for med in medications %}
+    <div class="mi">
+      <div class="mh"><span class="mn">{{ med.name }}</span>
+        {% if med.scheduled_count and not med.remaining %}<span class="mtk">All taken today</span>
+        {% else %}<form method="post" action="{% url 'log_dose' circle.id med.id %}" style="margin:0;width:auto">{% csrf_token %}<button class="mpd">Log dose</button></form>{% endif %}
+      </div>
+      <div class="ms">{{ med.care_recipient.name }}{% if med.purpose %} · {{ med.purpose }}{% endif %}</div>
+      {% if med.doses %}<div class="doses">{% for d in med.doses %}<span class="{% if d.taken %}mtk{% else %}mpd{% endif %}">{% if d.taken %}✓ {{ d.time }}{% else %}{{ d.time }} due{% endif %}</span>{% endfor %}</div>{% endif %}
+    </div>
+  {% empty %}<p class="muted">No medications yet.</p>{% endfor %}
+  {% if recipients %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-plus"></i> Add medication</div></summary>
+    <form method="post" action="{% url 'add_medication' circle.id %}">{% csrf_token %}
+      <label>Medication</label><input type="text" name="name" placeholder="Metformin 500mg" required>
+      <label>For</label><select name="care_recipient" required>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+      <label>Purpose / notes</label><input type="text" name="purpose" placeholder="Diabetes · with dinner">
+      <label>Dose times (optional)</label><input type="text" name="times" placeholder="8:00 AM, 8:00 PM">
+      <button type="submit">Add medication</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+
+<div class="sh">Upcoming appointments</div>
+<div class="card">
+  {% for ap in appointments %}
+    <div class="appt"><div class="dot"></div><div><div class="an">{{ ap.title }}</div><div class="at">{{ ap.starts_at|date:"D, M j · g:i A" }}{% if ap.care_recipient %} · {{ ap.care_recipient.name }}{% endif %}{% if ap.location %} · {{ ap.location }}{% endif %}</div></div></div>
+  {% empty %}<p class="muted">No appointments scheduled.</p>{% endfor %}
+  {% if recipients %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-plus"></i> Add appointment</div></summary>
+    <form method="post" action="{% url 'add_appointment' circle.id %}">{% csrf_token %}
+      <label>What</label><input type="text" name="title" placeholder="Dr. Johnson — cardiology" required>
+      <label>For</label><select name="care_recipient" required>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+      <label>When</label><input type="datetime-local" name="starts_at" required>
+      <label>Where</label><input type="text" name="location" placeholder="MedStar">
+      <button type="submit">Add appointment</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+
+<div class="sh">Important dates</div>
+<div class="card">
+  {% for d in important_dates %}
+    <div class="fi"><div><div class="fn">{{ d.title }}</div><div class="fsb">{{ d.on_date|date:"M j" }}{% if d.recurring %} · every year{% endif %}</div></div><i class="ti ti-cake" style="color:#72243E;font-size:18px"></i></div>
+  {% empty %}<p class="muted">No dates yet — birthdays, anniversaries, refill dates.</p>{% endfor %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-plus"></i> Add a date</div></summary>
+    <form method="post" action="{% url 'add_date' circle.id %}">{% csrf_token %}
+      <label>What</label><input type="text" name="title" placeholder="Grandma &amp; Grandpa's anniversary" required>
+      <label>Date</label><input type="date" name="on_date" required>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" name="recurring" checked style="width:auto"> Repeats every year</label>
+      <button type="submit">Add date</button>
+    </form>
+  </details>
+</div>
+
+<div class="sh">Journal</div>
+<div class="card">
+  {% for j in journal %}
+    <div class="jentry"><div class="jmeta"><span class="jdate">{{ j.entry_date|date:"M j" }} · {{ j.author.full_name|default:j.author.email }}</span>{% if j.mood %}<span class="jmood {{ j.mood }}">{{ j.get_mood_display }}</span>{% endif %}</div><div class="jperson">{{ j.care_recipient.name }}</div><div class="jtext">{{ j.body }}</div>{% if j.observations %}<div class="jsym">{% if j.observations.bp %}<span class="jsymtag">BP {{ j.observations.bp }}</span>{% endif %}{% if j.observations.pain %}<span class="jsymtag">Pain {{ j.observations.pain }}/10</span>{% endif %}{% if j.observations.appetite %}<span class="jsymtag">Appetite: {{ j.observations.appetite }}</span>{% endif %}</div>{% endif %}</div>
+  {% empty %}<p class="muted">No entries yet. However today went is fine.</p>{% endfor %}
+  {% if recipients %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-pencil"></i> Add journal entry</div></summary>
+    <form method="post" action="{% url 'add_journal' circle.id %}">{% csrf_token %}
+      <label>For</label><select name="care_recipient" required>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+      <label>How'd today go?</label><select name="mood"><option value="">—</option>{% for value, label in moods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <label>Blood pressure (optional)</label><input type="text" name="bp" placeholder="122/78">
+      <label>Pain level (optional)</label><select name="pain"><option value="">—</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+      <label>Appetite (optional)</label><select name="appetite"><option value="">—</option><option>Good</option><option>Okay</option><option>Poor</option></select>
+      <label>Notes</label><textarea name="body" rows="3" placeholder="What happened today? Any symptoms, mood, notable moments…" required></textarea>
+      <button type="submit">Save entry</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+
+{% include "_circlenav.html" %}
+{% include "_tour.html" %}
+{% endblock %}

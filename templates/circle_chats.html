@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Chat · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Chat</h1></div>
+
+<details class="addmenu" id="newchat">
+  <summary class="addmenu-btn"><i class="ti ti-plus"></i> New message</summary>
+  <div class="addmenu-list">
+    <a class="newchat-opt" href="{% url 'chat_create' circle.id %}?kind=group">
+      <div class="newchat-ic"><i class="ti ti-users"></i></div>
+      <div><div class="newchat-t">New group chat</div><div class="newchat-s">Name it and add the people you want</div></div>
+    </a>
+    <a class="newchat-opt" href="{% url 'chat_create' circle.id %}?kind=private">
+      <div class="newchat-ic"><i class="ti ti-user"></i></div>
+      <div><div class="newchat-t">Message one person</div><div class="newchat-s">A private 1-on-1 chat</div></div>
+    </a>
+  </div>
+</details>
+
+<div style="display:flex;gap:8px;margin-bottom:14px">
+  <a href="?tab=active" class="chip{% if tab == 'active' %} sel{% endif %}">Active</a>
+  <a href="?tab=archived" class="chip{% if tab == 'archived' %} sel{% endif %}">Archived</a>
+</div>
+
+<div class="card" style="padding:6px 14px">
+  {% for it in items %}
+  <a class="chatrow" href="{% url 'chat_thread' circle.id it.chat.id %}">
+    {% if it.kind == 'village' %}<div class="chatav village"><i class="ti ti-speakerphone"></i></div>
+    {% else %}<div class="chatav {{ it.name|avatarcolor }}">{% if it.kind == 'group' %}<i class="ti ti-users"></i>{% else %}{{ it.name|initials }}{% endif %}</div>{% endif %}
+    <div class="chatrow-b">
+      <div class="chatrow-n">{{ it.name }}</div>
+      {% if it.last %}<div class="chatrow-p">{{ it.last.sender.full_name|default:it.last.sender.email|shortname }}: {{ it.last.body|truncatechars:38 }}</div>{% else %}<div class="chatrow-p muted">No messages yet</div>{% endif %}
+    </div>
+    {% if it.when %}<div class="chatrow-t">{{ it.when|date:"g:i A" }}</div>{% endif %}
+  </a>
+  {% empty %}
+  <p class="muted" style="padding:16px 0">{% if tab == 'archived' %}No archived chats.{% else %}No chats yet. Tap <b>New message</b> above to start one.{% endif %}</p>
+  {% endfor %}
+</div>
+
+{% include "_circlenav.html" %}
+{% endblock %}

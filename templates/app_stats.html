@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Stats · Willow Village{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'dashboard' %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← Back</a>
+  {% include "_brand.html" %}
+</div>
+<div class="tbar"><h1>App stats</h1><p>Just for you — how Willow Village is growing.</p></div>
+
+<div class="card" style="text-align:center;padding:26px 20px">
+  <div style="font-size:52px;font-weight:800;color:var(--accent);line-height:1">{{ total }}</div>
+  <div class="help" style="margin-top:4px">total account{{ total|pluralize }} signed up</div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px">
+  <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--ink)">{{ last7 }}</div><div class="help">new this week</div></div>
+  <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--ink)">{{ last30 }}</div><div class="help">new in 30 days</div></div>
+  <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--ink)">{{ with_phone }}</div><div class="help">added a phone number</div></div>
+  <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--ink)">{{ active }}</div><div class="help">active accounts</div></div>
+</div>
+
+<div class="card">
+  <div class="ct">Newest sign-ups</div>
+  {% for u in recent %}
+  <div class="prow"><div class="av {{ u.full_name|default:u.email|avatarcolor }}">{{ u.full_name|default:u.email|initials }}</div>
+    <div class="pi"><div class="pn">{{ u.full_name|default:u.email|shortname }}</div><div class="ps">{{ u.date_joined|date:"M j, Y" }}</div></div>
+  </div>
+  {% empty %}<p class="muted">No accounts yet.</p>{% endfor %}
+</div>
+
+<p class="help" style="margin-top:6px">Counts every account across the whole app, not just your villages.</p>
+{% endblock %}

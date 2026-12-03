@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}{{ circle.name }} · Fred's Village{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'dashboard' %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">←</a>
+  <div style="display:flex;align-items:center;gap:16px;margin-right:42px">
+    <a href="{% url 'circle_notifications' circle.id %}" style="position:relative;color:var(--ink);line-height:0"><i class="ti ti-bell" style="font-size:24px"></i>{% if notif_unread %}<span style="position:absolute;top:-5px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--tdr);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">{{ notif_unread }}</span>{% endif %}</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="linkout">Log out</button></form>
+  </div>
+</div>
+<div class="tbar" style="position:relative;overflow:hidden">
+  <i class="ti ti-plant-2" style="position:absolute;top:-8px;right:-2px;font-size:60px;color:var(--accent);opacity:.10;transform:rotate(10deg);pointer-events:none"></i>
+  <h1>Good {{ greeting }}, {{ first_name }}</h1><p>{{ circle.name }}</p>
+</div>
+{% include "_phoneprompt.html" %}
+
+{% if notif_unread %}
+<a class="card notif-banner" href="{% url 'circle_notifications' circle.id %}">
+  <i class="ti ti-bell-ringing"></i>
+  <div><b>{{ notif_unread }} new update{{ notif_unread|pluralize }}</b> in your village — tap to see</div>
+  <i class="ti ti-chevron-right" style="margin-left:auto;color:var(--accent)"></i>
+</a>
+{% endif %}
+
+{% if circle.is_demo %}
+<div class="card" style="background:var(--accent-soft);border-color:transparent;display:flex;gap:10px;align-items:flex-start">
+  <i class="ti ti-movie" style="color:var(--accent);font-size:20px;flex-shrink:0;margin-top:1px"></i>
+  <div style="font-size:13.5px;color:var(--tp)">This is a <b>sample village</b> with made-up data — explore every tab freely. It's not your real family's circle, and you can delete it anytime from the villages page.</div>
+</div>
+{% endif %}
+
+{% if not has_plan and can_edit_care %}
+<div class="card dark" style="padding:20px 18px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <div style="width:46px;height:46px;border-radius:12px;background:#3c4a33;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-clipboard-list" style="font-size:24px;color:#cdd8c0"></i></div>
+    <div><div style="font-weight:700;font-size:18px">Set up your care plan</div><div style="font-size:13.5px;color:#b9c4a8;margin-top:3px">A few simple questions to get started.</div></div>
+  </div>
+  <a class="btn" href="{% url 'care_setup' circle.id %}" style="background:#fff;color:#2F3529">Start →</a>
+</div>
+{% endif %}
+
+{% if alerts %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="ct" style="margin:0">Needs attention</div><a href="{% url 'circle_alerts' circle.id %}" style="font-size:13px">See all</a></div>
+  {% for a in alerts %}
+    <div class="item" style="display:flex;gap:12px;align-items:flex-start">
+      <div class="row-ric" style="background:{{ a.bg }};color:{{ a.fg }}"><i class="ti {{ a.icon }}"></i></div>
+      <div><div class="row-rn">{{ a.title }}</div><div class="row-rs">{{ a.sub }}</div></div>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="ct">Your Freds</div>
+  {% for r in recipients %}
+    <div>
+      <a class="prow" href="{% url 'circle_journal' circle.id %}" style="border:0">
+        <div class="av {{ r.name|avatarcolor }}">{{ r.name|initials }}</div>
+        <div class="pi"><div class="pn">{{ r.name|shortname }}</div><div class="ps">{{ r.care_type|default:"Care" }}</div></div>
+        {% if r.open_count %}<span class="pst swn">{{ r.open_count }} task{{ r.open_count|pluralize }}</span>{% else %}<span class="pst sok">All clear</span>{% endif %}
+      </a>
+      {% if can_edit_care %}<details class="add" style="margin:0 0 6px 54px"><summary><span class="muted" style="font-size:12px">Edit</span></summary>
+        <form method="post" action="{% url 'edit_recipient' circle.id r.id %}">{% csrf_token %}
+          <label>Their name</label><input type="text" name="name" value="{{ r.name }}" required>
+          <label>Relationship</label><input type="text" name="relationship" value="{{ r.relationship }}">
+          <label>Type of care</label><input type="text" name="care_type" value="{{ r.care_type }}">
+          <button type="submit">Save</button>
+        </form>
+      </details>{% endif %}
+    </div>
+  {% empty %}
+    <p class="muted">Add the person you're caring for.</p>
+  {% endfor %}
+  {% if can_edit_care %}<details class="add">
+    <summary><div class="addrow"><i class="ti ti-plus"></i> Add Fred</div></summary>
+    <form method="post" action="{% url 'add_recipient' circle.id %}">{% csrf_token %}
+      <label>Their name</label><input type="text" name="name" placeholder="Grandma Mae" required>
+      <label>Relationship</label><input type="text" name="relationship" placeholder="Grandmother">
+      <label>Type of care</label><input type="text" name="care_type" placeholder="Home care">
+      <button type="submit">Add</button>
+    </form>
+  </details>{% endif %}
+</div>
+
+{% if can_edit_care %}
+<div class="card">
+  <div class="ct">To do</div>
+  {% for t in today_tasks %}
+    <div class="tsk jt{% if t.status == 'done' %} tsk-done{% endif %}" id="task-{{ t.id }}">
+      <form method="post" action="{% url 'toggle_task' circle.id t.id %}" style="margin:0;width:auto">{% csrf_token %}<button class="tc{% if t.status == 'done' %} on{% endif %}" title="{% if t.status == 'done' %}Undo{% else %}Mark done{% endif %}"></button></form>
+      <div class="tt" style="flex:1"><div class="tn">{{ t.title }}</div>{% if t.care_recipient or t.assigned_to or t.due_at %}<div class="tsb">{% if t.care_recipient %}{{ t.care_recipient.name }}{% endif %}{% if t.assigned_to %} · {{ t.assigned_to.full_name|default:t.assigned_to.email }}{% endif %}{% if t.due_at %} · due {{ t.due_at|date:"M j, g:i A" }}{% endif %}</div>{% endif %}
+        <details class="add" style="margin-top:2px"><summary><span class="muted" style="font-size:11.5px">Edit</span></summary>
+          <form method="post" action="{% url 'edit_task' circle.id t.id %}">{% csrf_token %}
+            <label>Task</label><input type="text" name="title" value="{{ t.title }}" required>
+            <label>Assign to</label><select name="assigned_to"><option value="">Anyone</option>{% for cm in members %}<option value="{{ cm.user_id }}"{% if t.assigned_to_id == cm.user_id %} selected{% endif %}>{{ cm.user.full_name|default:cm.user.email }}</option>{% endfor %}</select>
+            <label>Due (optional)</label><input type="datetime-local" name="due_at"{% if t.due_at %} value="{{ t.due_at|date:'Y-m-d\TH:i' }}"{% endif %}>
+            <div style="display:flex;gap:8px"><button type="submit">Save</button><button type="submit" name="delete" value="1" class="btn ghost" style="width:auto" onclick="return confirm('Delete this task?')">Delete</button></div>
+          </form>
+        </details>
+      </div>
+    </div>
+  {% empty %}
+    <p class="muted">Nothing to do right now.</p>
+  {% endfor %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-plus"></i> Add a task</div></summary>
+    <form method="post" action="{% url 'add_task' circle.id %}">{% csrf_token %}
+      <label>Task</label><textarea name="title" rows="1" placeholder="Blood pressure check" required></textarea>
+      <p class="muted" style="margin:4px 0 8px;font-size:13px">Paste a list to add several at once — one per line.</p>
+      {% if recipients %}<label>For</label><select name="care_recipient"><option value="">Whole family</option>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>{% endif %}
+      <label>Assign to</label><select name="assigned_to"><option value="">Anyone</option>{% for cm in members %}<option value="{{ cm.user_id }}">{{ cm.user.full_name|default:cm.user.email }}</option>{% endfor %}</select>
+      <label>Due (optional)</label><input type="datetime-local" name="due_at">
+      <button type="submit">Add task</button>
+    </form>
+  </details>
+</div>
+{% endif %}
+
+{% if open_outings %}
+<div class="card">
+  <div class="ct" style="display:flex;justify-content:space-between;align-items:baseline">Helping Hands <a class="muted" href="{% url 'circle_outings' circle.id %}" style="font-size:13px;text-decoration:none">See all →</a></div>
+  {% for o in open_outings %}
+  <div class="tsk jt" style="align-items:flex-start">
+    <i class="ti {{ o.icon }}" style="color:var(--accent);font-size:20px;margin-top:3px"></i>
+    <div class="tt" style="flex:1"><div class="tn">{{ o.title }}</div>
+      <div class="tsb">{% if o.created_by %}{{ o.created_by|shortname }} · {% endif %}{% if o.when_at %}{{ o.when_at|date:"M j · g:i A" }}{% elif o.when_text %}{{ o.when_text }}{% else %}anytime{% endif %}{% if o.spots_left %} · {{ o.spots_left }} spot{{ o.spots_left|pluralize }} left{% else %} · all set 🎉{% endif %}</div>
+    </div>
+    <form method="post" action="{% url 'outing_signup' circle.id o.id %}" style="margin:0;width:auto">{% csrf_token %}
+      {% if o.joined %}<button class="pill" type="submit">In ✓</button>
+      {% elif o.full %}<button class="pill" type="button" disabled style="opacity:.5">Full</button>
+      {% else %}<button class="pill" type="submit">I'll go</button>{% endif %}
+    </form>
+  </div>
+  {% endfor %}
+  <a class="addrow" href="{% url 'circle_outings' circle.id %}" style="margin-top:8px;color:var(--accent)"><i class="ti ti-plus"></i> Ask for a hand</a>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="ct">From the village</div>
+  {% for g in greetings %}
+    <div class="prow" id="greet-{{ g.id }}" style="align-items:flex-start">
+      <div class="av {{ g.author.full_name|default:g.author.email|avatarcolor }}">{{ g.author.full_name|default:g.author.email|initials }}</div>
+      <div class="pi">
+        {% if g.media_kind == "video" %}<video src="{{ g.media }}" controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin-bottom:6px;background:#000"></video>
+        {% elif g.media_kind == "image" %}<img src="{{ g.media }}" alt="" style="width:100%;border-radius:12px;margin-bottom:6px">{% endif %}
+        {% if g.body %}<div style="font-size:15px;line-height:1.5">{{ g.body }}</div>{% endif %}
+        <div class="help">{{ g.author.full_name|default:g.author.email|shortname }} · {{ g.created_at|date:"M j" }}</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+          <form method="post" action="{% url 'favorite_greeting' circle.id g.id %}" style="margin:0;width:auto">{% csrf_token %}
+            <button class="pill" type="submit" style="padding:4px 10px">
+              {% if g.i_favorited %}<i class="ti ti-heart-filled"></i> Favorited{% else %}<i class="ti ti-heart"></i> Favorite{% endif %}
+              {% if g.favorite_count %}<span style="margin-left:4px">{{ g.favorite_count }}</span>{% endif %}
+            </button>
+          </form>
+          <span class="help" style="margin:0">{{ g.comment_count }} comment{{ g.comment_count|pluralize }}</span>
+        </div>
+        {% if g.comment_rows %}
+          <div style="margin-top:6px;display:grid;gap:4px">
+            {% for c in g.comment_rows %}
+              <div style="font-size:13px;line-height:1.4"><b>{{ c.author.full_name|default:c.author.email|shortname }}:</b> {{ c.body }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <form method="post" action="{% url 'comment_greeting' circle.id g.id %}" style="margin-top:6px">{% csrf_token %}
+          <input name="body" maxlength="500" placeholder="Add a comment" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px">
+        </form>
+        {% if g.author_id == request.user.pk %}
+        <details class="add" style="margin-top:2px"><summary><span class="muted" style="font-size:12px">Edit</span></summary>
+          <form method="post" action="{% url 'edit_greeting' circle.id g.id %}">{% csrf_token %}
+            <textarea name="body" rows="2">{{ g.body }}</textarea>
+            <div style="display:flex;gap:8px"><button type="submit">Save</button><button type="submit" name="delete" value="1" class="btn ghost" style="width:auto" onclick="return confirm('Delete this note?')">Delete</button></div>
+          </form>
+        </details>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <p class="muted">No notes yet.</p>
+  {% endfor %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-pencil"></i> Leave a note</div></summary>
+    <form method="post" action="{% url 'add_greeting' circle.id %}" onsubmit="return greetSend(this)">{% csrf_token %}
+      <textarea name="body" rows="2" placeholder="Thinking of you all 💛"></textarea>
+      <input type="hidden" name="media" id="gmedia"><input type="hidden" name="media_kind" id="gmediakind">
+      <video id="gprevvid" style="width:100%;border-radius:12px;margin-top:8px;background:#000;display:none" controls playsinline></video>
+      <img id="gprevimg" alt="" style="width:100%;border-radius:12px;margin-top:8px;display:none">
+      <div id="gmstatus" class="help" style="color:var(--accent)"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <label class="btn ghost" style="width:auto;cursor:pointer"><i class="ti ti-camera"></i> Photo<input type="file" accept="image/*" onchange="greetMedia(this)" hidden></label>
+        <label class="btn ghost" style="width:auto;cursor:pointer"><i class="ti ti-video"></i> Video<input type="file" accept="video/*" onchange="greetMedia(this)" hidden></label>
+      </div>
+      <button type="submit" style="margin-top:10px">Post</button>
+    </form>
+  </details>
+</div>
+<script>
+function greetMedia(input){
+  var f=input.files&&input.files[0]; if(!f) return;
+  var field=document.getElementById('gmedia'),kind=document.getElementById('gmediakind'),
+      pv=document.getElementById('gprevvid'),pi=document.getElementById('gprevimg'),st=document.getElementById('gmstatus');
+  if(f.type.indexOf('video')===0){
+    if(f.size>40*1024*1024){st.textContent="That video's too big — try a shorter clip (under ~30s).";input.value='';return;}
+    var r=new FileReader();
+    r.onload=function(){field.value=r.result;kind.value='video';pv.src=r.result;pv.style.display='block';pi.style.display='none';st.textContent='Video ready ✓';};
+    r.readAsDataURL(f);
+  }else{
+    var img=new Image(),url=URL.createObjectURL(f);
+    img.onload=function(){var mx=1200,w=img.width,h=img.height;if(w>mx||h>mx){if(w>h){h=Math.round(h*mx/w);w=mx;}else{w=Math.round(w*mx/h);h=mx;}}
+      var cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);
+      var d=cv.toDataURL('image/jpeg',0.8);field.value=d;kind.value='image';pi.src=d;pi.style.display='block';pv.style.display='none';st.textContent='Photo ready ✓';URL.revokeObjectURL(url);};
+    img.src=url;
+  }
+}
+function greetSend(form){
+  var t=form.querySelector('textarea').value.trim().length>0,m=document.getElementById('gmedia').value.length>0;
+  if(!t&&!m){document.getElementById('gmstatus').textContent='Write a note or add a photo or video first.';return false;}
+  return true;
+}
+</script>
+
+<div class="card">
+  <div class="ct">Your village</div>
+  <a class="row-r" href="{% url 'circle_team' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-users"></i></div><div><div class="row-rn">Family &amp; invites</div><div class="row-rs">Who's in this village</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+  <a class="row-r" href="{% url 'circle_chats' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-message-circle"></i></div><div><div class="row-rn">Messages</div><div class="row-rs">Group &amp; private chats</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+  <a class="row-r" href="{% url 'faq' %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-message-question"></i></div><div><div class="row-rn">Questions &amp; answers</div><div class="row-rs">Plain answers to common questions</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+  <a class="row-r" href="{% url 'circle_more' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-settings"></i></div><div><div class="row-rn">Settings</div><div class="row-rs">Profile, notifications, care plan &amp; more</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+</div>
+
+{% include "_circlenav.html" %}
+{% include "_tour.html" %}
+{% endblock %}

@@ -1,0 +1,27 @@
+# Willow Village's "alarm clock" — pings the app on a schedule so reminders and
+# the weekly newsletter go out. Does nothing until you set two things:
+#   1) CRON_TOKEN env var on Render (any long random string)
+#   2) a GitHub repo secret named CRON_TOKEN with the SAME string
+#      (repo → Settings → Secrets and variables → Actions → New repository secret)
+name: Willow reminders
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 min → send due reminders
+    - cron: "0 13 * * 0"     # Sundays 13:00 UTC → weekly newsletter
+  workflow_dispatch: {}       # lets you run it by hand from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ring the app
+        env:
+          TOKEN: ${{ secrets.CRON_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "CRON_TOKEN secret not set yet — skipping."; exit 0; fi
+          JOB="reminders"
+          if [ "${{ github.event.schedule }}" = "0 13 * * 0" ]; then JOB="digests"; fi
+          echo "Firing job: $JOB"
+          curl -fsS --max-time 120 -H "X-Cron-Token: $TOKEN" \
+            "https://habbaday.onrender.com/cron/run/?job=$JOB"

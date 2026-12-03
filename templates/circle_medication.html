@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Medication · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Medication</h1></div>
+
+<div class="card">
+  {% for med in medications %}
+    <div class="mi jt" id="med-{{ med.id }}">
+      <div class="mh"><span class="mn">{{ med.name }}</span>
+        {% if med.scheduled_count and not med.remaining %}<span class="mtk">All taken today</span>
+        {% else %}<form method="post" action="{% url 'log_dose' circle.id med.id %}" style="margin:0;width:auto">{% csrf_token %}<button class="mpd">Log dose</button></form>{% endif %}
+      </div>
+      <div class="ms">{{ med.care_recipient.name }}{% if med.purpose %} · {{ med.purpose }}{% endif %}</div>
+      {% if med.doses %}<div class="doses">{% for d in med.doses %}<span class="{% if d.taken %}mtk{% else %}mpd{% endif %}">{% if d.taken %}✓ {{ d.time }}{% else %}{{ d.time }} due{% endif %}</span>{% endfor %}</div>{% endif %}
+      <details class="add" style="margin-top:6px"><summary><span class="muted" style="font-size:12.5px">Edit</span></summary>
+        <form method="post" action="{% url 'edit_medication' circle.id med.id %}">{% csrf_token %}
+          <label>Medication</label><input type="text" name="name" value="{{ med.name }}" required>
+          <label>Purpose / notes</label><input type="text" name="purpose" value="{{ med.purpose }}">
+          <label>Dose times</label><div class="timepick" data-times="{{ med.times|join:',' }}"></div>
+          <div style="display:flex;gap:8px"><button type="submit">Save</button><button type="submit" name="delete" value="1" class="btn ghost" style="width:auto" onclick="return confirm('Remove this medication? (Dose history is kept.)')">Remove</button></div>
+        </form>
+      </details>
+    </div>
+  {% empty %}<p class="muted">No medications yet.</p>{% endfor %}
+  {% if recipients %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-plus"></i> Add medication</div></summary>
+    <form method="post" action="{% url 'add_medication' circle.id %}">{% csrf_token %}
+      <label>Medication</label><input type="text" name="name" placeholder="Metformin 500mg" required>
+      <label>For</label><select name="care_recipient" required>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+      <label>Purpose / notes</label><input type="text" name="purpose" placeholder="Diabetes · with dinner">
+      <label>Dose times (optional)</label><div class="timepick" data-times=""></div>
+      <button type="submit">Add medication</button>
+    </form>
+  </details>
+  {% else %}<p class="help">Add a loved one on the Care plan tab first.</p>{% endif %}
+</div>
+
+<script>
+function tpSync(tp){
+  var vals=[].slice.call(tp.querySelectorAll('input[type=time]')).map(function(i){return i.value;}).filter(Boolean);
+  tp.querySelector('input[type=hidden]').value=vals.join(',');
+}
+function tpRow(tp,val){
+  var row=document.createElement('div'); row.className='tp-row';
+  var t=document.createElement('input'); t.type='time'; if(val)t.value=val; t.addEventListener('change',function(){tpSync(tp);});
+  var x=document.createElement('button'); x.type='button'; x.className='tp-x'; x.setAttribute('aria-label','Remove time'); x.textContent='✕';
+  x.onclick=function(){row.remove();tpSync(tp);};
+  row.appendChild(t); row.appendChild(x);
+  tp.querySelector('.tp-rows').appendChild(row); tpSync(tp);
+}
+function initTimePicks(){
+  [].forEach.call(document.querySelectorAll('.timepick'),function(tp){
+    if(tp.dataset.init) return; tp.dataset.init='1';
+    tp.innerHTML='<div class="tp-rows"></div><button type="button" class="pill tp-add"><i class="ti ti-plus"></i> Add a time</button><input type="hidden" name="times">';
+    tp.querySelector('.tp-add').onclick=function(){tpRow(tp,'');};
+    var have=(tp.dataset.times||'').split(',').map(function(s){return s.trim();}).filter(Boolean);
+    if(have.length) have.forEach(function(v){tpRow(tp,v);}); else tpRow(tp,'');
+  });
+}
+initTimePicks();
+</script>
+
+{% include "_circlenav.html" %}
+{% include "_tour.html" %}
+{% endblock %}

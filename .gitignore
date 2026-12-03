@@ -1,0 +1,34 @@
+# --- Python / Django backend ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+*.sqlite3
+staticfiles/
+# secrets & local config — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Node / Expo / React Native client ---
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+npm-debug.log*
+yarn-error.log*
+# EAS / native build artifacts
+ios/
+android/
+!app.json
+
+# --- OS / editor cruft ---
+.DS_Store
+.idea/
+.vscode/
+*.swp

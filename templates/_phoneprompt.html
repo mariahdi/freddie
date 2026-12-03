@@ -1,0 +1,15 @@
+{% if user.is_authenticated and not user.phone %}
+<div class="card" id="phoneprompt" style="background:var(--accent-soft);border-color:transparent">
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><i class="ti ti-phone" style="color:var(--accent)"></i><div class="ct" style="margin:0;color:var(--accent)">Add your phone number</div></div>
+  <p class="help" style="margin-bottom:10px">Quick update: add your number so family can FaceTime or call you right from Willow Village. Optional — only your circle sees it.</p>
+  <form method="post" action="{% url 'set_phone' %}">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div style="display:flex;gap:8px">
+      <input type="tel" name="phone" placeholder="+1 555 123 4567" style="flex:1" required>
+      <button type="submit" style="width:auto">Save</button>
+    </div>
+  </form>
+  <button type="button" class="linkout" style="margin-top:8px" onclick="document.getElementById('phoneprompt').style.display='none';try{localStorage.setItem('willow_phone_dismiss','1')}catch(e){}">Not now</button>
+</div>
+<script>try{if(localStorage.getItem('willow_phone_dismiss'))document.getElementById('phoneprompt').style.display='none';}catch(e){}</script>
+{% endif %}

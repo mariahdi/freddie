@@ -1,0 +1,26 @@
+{% load habba %}
+<div class="sh">{{ title }}</div>
+<div class="card">
+  {% for s in items %}
+  <div class="sug" id="sug-{{ s.id }}">
+    <div class="sug-top">
+      <span class="sug-badge" style="background:{{ s.status_color }}">{{ s.status_label }}</span>
+      <span class="help">{{ s.author.full_name|default:"Anonymous"|shortname }} · {{ s.created_at|date:"M j" }}</span>
+    </div>
+    <div class="sug-body">{{ s.body }}</div>
+    <form method="post" action="{% url 'love_suggestion' circle.id s.id %}" style="margin:6px 0 0">{% csrf_token %}
+      <button type="submit" class="sug-love{% if s.i_love %} on{% endif %}" aria-pressed="{{ s.i_love|yesno:'true,false' }}" title="{% if s.i_love %}You love this{% else %}Show some love{% endif %}">
+        <i class="ti {% if s.i_love %}ti-heart-filled{% else %}ti-heart{% endif %}"></i>{% if s.love_count %} <span>{{ s.love_count }}</span>{% endif %}
+      </button>
+    </form>
+    {% if can_triage %}
+    <form method="post" action="{% url 'set_suggestion_status' circle.id s.id %}" class="sug-set">{% csrf_token %}
+      <select name="status" onchange="this.form.submit()">
+        {% for key, label, color, bucket in statuses %}<option value="{{ key }}"{% if s.status == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      {% if s.jira_key %}<span class="help">· {{ s.jira_key }}</span>{% endif %}
+    </form>
+    {% endif %}
+  </div>
+  {% empty %}<p class="muted">{{ empty }}</p>{% endfor %}
+</div>

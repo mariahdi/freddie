@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Habbaday — prototype</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#e8e4de;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:40px 20px;}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:28px;}
+.brand-icon{width:56px;height:56px;border-radius:14px;background:#BA7517;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.brand-icon svg{width:30px;height:30px;}
+.brand-name{font-size:26px;font-weight:500;color:#1a1a18;letter-spacing:-0.2px;}
+.brand-tag{font-size:13px;color:#888780;margin-top:2px;}
+:root{--s0:#e8e4de;--s1:#dedad4;--s2:#fff;--tp:#1a1a18;--ts:#5c5c58;--tm:#888780;--b:rgba(0,0,0,0.09);--bs:rgba(0,0,0,0.16);--ba:#E6F1FB;--ta:#185FA5;--bda:#B5D4F4;--bsu:#EAF3DE;--tsu:#3B6D11;--fsu:#639922;--bw:#FAEEDA;--tw:#854F0B;--bd:#FCEBEB;--tdr:#A32D2D;--bdr:#F7C1C1;}
+.phone{width:375px;min-height:720px;background:var(--s0);border-radius:32px;border:1px solid rgba(0,0,0,0.14);overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;margin:0 auto;}
+.sbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:var(--s0);}
+.sbar-t{font-size:15px;font-weight:500;color:var(--tp);}
+.sbar-i{display:flex;gap:6px;color:var(--tp);font-size:14px;}
+.screen{display:none;flex-direction:column;height:calc(720px - 44px - 58px);overflow-y:auto;}
+.screen.active{display:flex;}
+.tbar{padding:16px 20px 12px;background:var(--s0);border-bottom:0.5px solid var(--b);flex-shrink:0;}
+.tbar h2{font-size:22px;font-weight:500;color:var(--tp);}
+.tbar p{font-size:13px;color:var(--tm);margin-top:2px;}
+.content{padding:16px 20px;display:flex;flex-direction:column;gap:14px;}
+.card{background:var(--s2);border:0.5px solid var(--b);border-radius:12px;padding:14px 16px;}
+.ct{font-size:12px;font-weight:500;color:var(--tm);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.met{background:var(--s1);border-radius:10px;padding:12px;}
+.ml{font-size:11px;color:var(--tm);margin-bottom:4px;}
+.mv{font-size:20px;font-weight:500;color:var(--tp);}
+.mv.a{color:var(--ta);}.mv.w{color:var(--tw);}
+/* NOTE: renamed from .ti — that class collides with the Tabler icon font's .ti */
+.tsk{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--b);}
+.tsk:last-child{border-bottom:none;padding-bottom:0;}
+.tc{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--bs);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.tc.done{background:var(--fsu);border-color:var(--fsu);}
+.tc.done i{color:white;font-size:12px;}
+.tt{flex:1;}.tn{font-size:14px;color:var(--tp);}
+.tn.done{text-decoration:line-through;color:var(--tm);}
+.tsb{font-size:12px;color:var(--tm);margin-top:1px;}
+.tbdg{font-size:11px;padding:2px 8px;border-radius:6px;font-weight:500;flex-shrink:0;}
+.bm{background:var(--ba);color:var(--ta);}.bap{background:var(--bw);color:var(--tw);}.bfin{background:var(--bsu);color:var(--tsu);}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--b);}
+.prow:last-child{border-bottom:none;}
+.av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;flex-shrink:0;}
+.avlg{width:44px;height:44px;font-size:15px;}
+.avpu{background:#EEEDFE;color:#3C3489;}.avte{background:#E1F5EE;color:#085041;}
+.avco{background:#FAECE7;color:#712B13;}.avbl{background:#E6F1FB;color:#0C447C;}
+.avpk{background:#FBEAF0;color:#72243E;}.avgr{background:#EAF3DE;color:#27500A;}
+.pi{flex:1;}.pn{font-size:14px;font-weight:500;color:var(--tp);}
+.ps{font-size:12px;color:var(--tm);margin-top:1px;}
+.pst{font-size:11px;padding:3px 8px;border-radius:6px;flex-shrink:0;}
+.sok{background:var(--bsu);color:var(--tsu);}.swn{background:var(--bw);color:var(--tw);}
+.mi{padding:10px 0;border-bottom:0.5px solid var(--b);}
+.mi:last-child{border-bottom:none;}
+.mh{display:flex;align-items:center;justify-content:space-between;}
+.mn{font-size:14px;font-weight:500;color:var(--tp);}
+.mtk{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--bsu);color:var(--tsu);}
+.mpd{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--bw);color:var(--tw);}
+.ms{font-size:12px;color:var(--tm);margin-top:3px;}
+.fi{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:0.5px solid var(--b);}
+.fi:last-child{border-bottom:none;}
+.fn{font-size:14px;color:var(--tp);}.fsb{font-size:12px;color:var(--tm);margin-top:1px;}
+.fa{font-size:14px;font-weight:500;flex-shrink:0;}
+.fneg{color:var(--tdr);}.fpos{color:var(--tsu);}
+.prv{padding:12px 0;border-bottom:0.5px solid var(--b);}
+.prv:last-child{border-bottom:none;padding-bottom:0;}
+.prvh{display:flex;align-items:center;gap:10px;}
+.prvi{flex:1;}.prvn{font-size:14px;font-weight:500;color:var(--tp);}
+.prvt{font-size:12px;color:var(--tm);margin-top:1px;}
+.prvd{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.ptag{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--s1);color:var(--ts);border:0.5px solid var(--b);}
+.ptag.paid{background:var(--bsu);color:var(--tsu);}.ptag.due{background:var(--bw);color:var(--tw);}
+.pay-btn{font-size:12px;font-weight:500;padding:5px 14px;border-radius:8px;background:#185FA5;color:white;cursor:pointer;border:none;flex-shrink:0;font-family:inherit;}
+.pay-btn.sub{background:var(--bsu);color:var(--tsu);}
+.sh{font-size:13px;font-weight:500;color:var(--tm);margin-bottom:6px;margin-top:4px;}
+.addbtn{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:var(--ba);color:var(--ta);border:0.5px solid var(--bda);border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;margin-top:4px;}
+.bnav{height:58px;background:var(--s2);border-top:0.5px solid var(--b);display:flex;align-items:center;justify-content:space-around;padding:0 4px;flex-shrink:0;}
+.nb{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 14px;border:none;background:none;cursor:pointer;color:var(--tm);border-radius:8px;}
+.nb.active{color:var(--ta);}
+.nb i{font-size:22px;}
+.nb span{font-size:10px;font-weight:500;}
+.row-r{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:0.5px solid var(--b);cursor:pointer;}
+.row-r:last-child{border-bottom:none;}
+.row-ri{display:flex;align-items:center;gap:12px;}
+.row-ric{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.row-rn{font-size:14px;font-weight:500;color:var(--tp);}
+.row-rs{font-size:12px;color:var(--tm);margin-top:1px;}
+.gap-alert{background:var(--bd);border:0.5px solid var(--bdr);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;}
+.gap-alert i{color:var(--tdr);font-size:18px;margin-top:1px;flex-shrink:0;}
+.gap-txt{font-size:13px;color:var(--tdr);line-height:1.5;}
+.jentry{padding:12px 0;border-bottom:0.5px solid var(--b);}
+.jentry:last-child{border-bottom:none;}
+.jmeta{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.jdate{font-size:12px;color:var(--tm);}
+.jmood{font-size:11px;padding:2px 8px;border-radius:6px;}
+.jmood.good{background:var(--bsu);color:var(--tsu);}
+.jmood.ok{background:var(--bw);color:var(--tw);}
+.jmood.hard{background:var(--bd);color:var(--tdr);}
+.jperson{font-size:12px;font-weight:500;color:var(--ta);margin-bottom:4px;}
+.jtext{font-size:14px;color:var(--tp);line-height:1.5;}
+.jsym{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.jsymtag{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--s1);color:var(--ts);border:0.5px solid var(--b);}
+/* overlays */
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:flex-end;z-index:100;border-radius:32px;}
+.sheet{width:100%;background:var(--s2);border-radius:20px 20px 0 0;padding:20px;max-height:80%;overflow-y:auto;}
+.sheet-handle{width:36px;height:4px;background:var(--b);border-radius:2px;margin:0 auto 16px;}
+.sheet h3{font-size:18px;font-weight:500;color:var(--tp);margin-bottom:4px;}
+.sheet-sub{font-size:13px;color:var(--tm);margin-bottom:20px;}
+.pay-method{display:flex;align-items:center;gap:12px;padding:14px;border:0.5px solid var(--b);border-radius:12px;cursor:pointer;margin-bottom:10px;}
+.pay-ico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.pay-inf{flex:1;}.pay-nm{font-size:14px;font-weight:500;color:var(--tp);}
+.pay-ds{font-size:12px;color:var(--tm);margin-top:2px;}
+.sheet-cancel{width:100%;padding:12px;text-align:center;font-size:14px;color:var(--tm);cursor:pointer;border:none;background:none;margin-top:4px;font-family:inherit;}
+/* floating + button */
+.fab{position:absolute;bottom:70px;right:16px;width:48px;height:48px;border-radius:50%;background:#185FA5;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(24,95,165,0.4);cursor:pointer;z-index:50;border:none;transition:transform 0.2s;}
+.fab i{font-size:24px;color:white;}
+/* quick-add menu */
+.qamenu{position:absolute;bottom:130px;right:16px;display:flex;flex-direction:column;gap:10px;z-index:60;align-items:flex-end;}
+.qa-btn{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:40px;border:none;cursor:pointer;font-family:inherit;font-size:14px;font-weight:500;box-shadow:0 3px 12px rgba(0,0,0,0.15);white-space:nowrap;}
+.qa-btn i{font-size:20px;}
+/* notifications bell */
+.notif-dot{width:8px;height:8px;border-radius:50%;background:#E24B4A;position:absolute;top:-2px;right:36px;}
+.notif-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:0.5px solid var(--b);}
+.notif-item:last-child{border-bottom:none;}
+.notif-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.notif-info{flex:1;}
+.notif-title{font-size:14px;font-weight:500;color:var(--tp);}
+.notif-sub{font-size:12px;color:var(--tm);margin-top:2px;line-height:1.4;}
+.notif-time{font-size:11px;color:var(--tm);margin-top:4px;}
+/* onboarding */
+.ob-screen{position:absolute;inset:0;background:var(--s2);z-index:200;border-radius:32px;display:flex;flex-direction:column;}
+.ob-progress{height:4px;background:var(--s1);margin:0 20px;}
+.ob-bar{height:100%;border-radius:2px;background:#185FA5;transition:width 0.3s;}
+.ob-body{flex:1;padding:28px 24px 20px;display:flex;flex-direction:column;overflow-y:auto;}
+.ob-step{display:none;flex-direction:column;flex:1;}
+.ob-step.active{display:flex;}
+.ob-icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:20px;}
+.ob-title{font-size:22px;font-weight:500;color:var(--tp);margin-bottom:8px;line-height:1.3;}
+.ob-desc{font-size:15px;color:var(--ts);line-height:1.6;margin-bottom:24px;}
+.ob-field{margin-bottom:14px;}
+.ob-label{font-size:13px;color:var(--tm);margin-bottom:6px;}
+.ob-input{width:100%;padding:12px 14px;border:0.5px solid var(--bs);border-radius:10px;font-size:15px;color:var(--tp);background:var(--s1);outline:none;font-family:inherit;}
+.ob-select{width:100%;padding:12px 14px;border:0.5px solid var(--bs);border-radius:10px;font-size:15px;color:var(--tp);background:var(--s1);outline:none;font-family:inherit;appearance:none;}
+.ob-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
+.ob-chip{padding:8px 14px;border-radius:20px;font-size:13px;font-weight:500;border:0.5px solid var(--bs);background:var(--s1);color:var(--ts);cursor:pointer;}
+.ob-chip.sel{background:#185FA5;color:white;border-color:#185FA5;}
+.ob-spacer{flex:1;min-height:16px;}
+.ob-actions{display:flex;flex-direction:column;gap:10px;}
+.ob-primary{padding:14px;background:#185FA5;color:white;border-radius:12px;font-size:16px;font-weight:500;text-align:center;cursor:pointer;border:none;font-family:inherit;}
+.ob-secondary{padding:14px;background:var(--s1);color:var(--ts);border-radius:12px;font-size:15px;text-align:center;cursor:pointer;border:none;font-family:inherit;}
+.ob-invite-row{display:flex;gap:10px;margin-bottom:10px;}
+.ob-invite-row .ob-input{flex:1;margin:0;}
+.ob-invite-btn{padding:12px 16px;background:#185FA5;color:white;border-radius:10px;font-size:14px;font-weight:500;border:none;cursor:pointer;white-space:nowrap;font-family:inherit;}
+.ob-invited{display:flex;align-items:center;gap:10px;padding:10px;background:var(--bsu);border-radius:10px;margin-bottom:10px;}
+.ob-invited i{color:var(--tsu);font-size:18px;}
+.ob-invited span{font-size:14px;color:var(--tsu);font-weight:500;}
+</style>
+</head>
+<body>
+
+<div class="brand">
+  <div class="brand-icon">
+    <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round">
+      <path d="M9 6v20M23 6v20M9 14h14"/>
+    </svg>
+  </div>
+  <div>
+    <div class="brand-name">Habbaday</div>
+    <div class="brand-tag">Care, shared</div>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="sbar">
+    <span class="sbar-t">9:41</span>
+    <div class="sbar-i" style="position:relative">
+      <i class="ti ti-bell" style="cursor:pointer" onclick="showOverlay('notif-overlay')"></i>
+      <div class="notif-dot"></div>
+      <i class="ti ti-wifi"></i><i class="ti ti-battery-2"></i>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="sc-home">
+    <div class="tbar"><h2>Good morning, Mariah</h2><p>Three things need you today.</p></div>
+    <div class="content">
+      <div class="mrow">
+        <div class="met"><div class="ml">Loved ones</div><div class="mv a">3</div></div>
+        <div class="met"><div class="ml">Tasks today</div><div class="mv w">3</div></div>
+        <div class="met"><div class="ml">Meds due</div><div class="mv w">2</div></div>
+        <div class="met"><div class="ml">Monthly spend</div><div class="mv">$2,840</div></div>
+      </div>
+      <div class="card">
+        <div class="ct">Your loved ones</div>
+        <div class="prow" style="cursor:pointer" onclick="go('care')"><div class="av avpu">GM</div><div class="pi"><div class="pn">Grandma Mae</div><div class="ps">Home care · 82 yrs</div></div><span class="pst swn">2 tasks</span></div>
+        <div class="prow" style="cursor:pointer" onclick="go('care')"><div class="av avte">GP</div><div class="pi"><div class="pn">Grandpa Earl</div><div class="ps">Memory care · 85 yrs</div></div><span class="pst sok">All clear</span></div>
+        <div class="prow" style="cursor:pointer" onclick="go('care')"><div class="av avco">AM</div><div class="pi"><div class="pn">Aunt Marie</div><div class="ps">Post-op recovery</div></div><span class="pst swn">1 task</span></div>
+      </div>
+      <div class="card">
+        <div class="ct">Just these three</div>
+        <div class="tsk"><div class="tc done"><i class="ti ti-check"></i></div><div class="tt"><div class="tn done">Grandma Mae — morning meds</div><div class="tsb">Completed 8:14 AM</div></div><span class="tbdg bm">Meds</span></div>
+        <div class="tsk"><div class="tc"></div><div class="tt"><div class="tn">Grandpa Earl — Dr. Johnson visit</div><div class="tsb">2:30 PM · Memory clinic</div></div><span class="tbdg bap">Appt</span></div>
+        <div class="tsk"><div class="tc"></div><div class="tt"><div class="tn">Rosa M. — home aide payroll</div><div class="tsb">$960 due July 15</div></div><span class="tbdg bfin" style="cursor:pointer" onclick="showPay('Rosa Martinez','$960','Home aide · July payroll')">Pay</span></div>
+      </div>
+      <div class="card" style="background:#0f1f3d;border-color:#1e3a6e;cursor:pointer" onclick="showObOnboarding()">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:40px;height:40px;border-radius:10px;background:#1e3a6e;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-sparkles" style="color:#7a9cc8;font-size:20px"></i></div>
+          <div><div style="font-size:14px;font-weight:500;color:#fff">Set up your circle</div><div style="font-size:12px;color:#7a9cc8;margin-top:2px">Start with one person →</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARE -->
+  <div class="screen" id="sc-care">
+    <div class="tbar"><h2>Care</h2><p>Tasks, meds, appointments, journal</p></div>
+    <!-- voice note: warm on care surfaces, plain on money surfaces -->
+    <div class="content">
+      <div class="sh">Tasks</div>
+      <div class="card">
+        <div class="tsk"><div class="tc done"><i class="ti ti-check"></i></div><div class="tt"><div class="tn done">Grandma Mae — morning meds</div><div class="tsb">Completed 8:14 AM · Chuck</div></div></div>
+        <div class="tsk"><div class="tc done"><i class="ti ti-check"></i></div><div class="tt"><div class="tn done">Grandpa Earl — morning check-in</div><div class="tsb">Completed 7:55 AM · Vanessa</div></div></div>
+        <div class="tsk"><div class="tc"></div><div class="tt"><div class="tn">Grandma Mae — blood pressure check</div><div class="tsb">Log reading in journal</div></div></div>
+        <div class="tsk"><div class="tc"></div><div class="tt"><div class="tn">Grandpa Earl — Dr. Johnson</div><div class="tsb">Today 2:30 PM · Memory clinic</div></div></div>
+        <div class="tsk"><div class="tc"></div><div class="tt"><div class="tn">Grandma Mae — evening meds</div><div class="tsb">Due by 8:00 PM</div></div></div>
+      </div>
+
+      <div class="sh">Medications</div>
+      <div class="card">
+        <div class="mi"><div class="mh"><span class="mn">Lisinopril 10mg</span><span class="mtk">Taken 8:14 AM</span></div><div class="ms">Grandma Mae · Blood pressure</div></div>
+        <div class="mi"><div class="mh"><span class="mn">Metformin 500mg</span><span class="mpd">Due 8:00 PM</span></div><div class="ms">Grandma Mae · Diabetes · with dinner</div></div>
+        <div class="mi"><div class="mh"><span class="mn">Donepezil 10mg</span><span class="mtk">Taken 7:55 AM</span></div><div class="ms">Grandpa Earl · Memory</div></div>
+        <div class="mi"><div class="mh"><span class="mn">Memantine 10mg</span><span class="mpd">Due 6:00 PM</span></div><div class="ms">Grandpa Earl · Dementia care</div></div>
+        <div class="mi"><div class="mh"><span class="mn">Ibuprofen 400mg</span><span class="mtk">Taken 9:00 AM</span></div><div class="ms">Aunt Marie · Post-op pain</div></div>
+      </div>
+
+      <div class="sh">Upcoming appointments</div>
+      <div class="card">
+        <div style="padding:10px 0;border-bottom:0.5px solid var(--b);display:flex;gap:10px"><div style="width:10px;height:10px;border-radius:50%;background:#BA7517;margin-top:4px;flex-shrink:0"></div><div><div style="font-size:14px;color:var(--tp)">Grandpa Earl — Dr. Johnson</div><div style="font-size:12px;color:var(--tm);margin-top:1px">Today 2:30 PM · Vanessa driving</div></div></div>
+        <div style="padding:10px 0;border-bottom:0.5px solid var(--b);display:flex;gap:10px"><div style="width:10px;height:10px;border-radius:50%;background:#378ADD;margin-top:4px;flex-shrink:0"></div><div><div style="font-size:14px;color:var(--tp)">Grandma Mae — cardiology</div><div style="font-size:12px;color:var(--tm);margin-top:1px">July 10 · 10:00 AM · MedStar</div></div></div>
+        <div style="padding:10px 0;display:flex;gap:10px"><div style="width:10px;height:10px;border-radius:50%;background:#D4537E;margin-top:4px;flex-shrink:0"></div><div><div style="font-size:14px;color:var(--tp)">Aunt Marie — PT follow-up</div><div style="font-size:12px;color:var(--tm);margin-top:1px">July 22 · 1:00 PM · Karen Powell</div></div></div>
+      </div>
+
+      <div class="sh">Journal</div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--s1);border-radius:10px;cursor:pointer;border:0.5px dashed var(--bs);margin-bottom:12px" onclick="showQASheet('journal')">
+          <i class="ti ti-pencil" style="font-size:20px;color:var(--tm)"></i>
+          <span style="font-size:14px;color:var(--tm)">How'd today go?</span>
+        </div>
+        <div class="jentry">
+          <div class="jmeta"><span class="jdate">July 5 · Chuck</span><span class="jmood good">Good day</span></div>
+          <div class="jperson">Grandma Mae</div>
+          <div class="jtext">Mae was in good spirits. Ate a full breakfast, took all meds on time. BP reading 122/78 — better than last week.</div>
+          <div class="jsym"><span class="jsymtag">BP: 122/78</span><span class="jsymtag">All meds taken</span><span class="jsymtag">Good appetite</span></div>
+        </div>
+        <div class="jentry">
+          <div class="jmeta"><span class="jdate">July 4 · Vanessa</span><span class="jmood ok">Okay</span></div>
+          <div class="jperson">Grandpa Earl</div>
+          <div class="jtext">A bit confused in the afternoon but settled after dinner. Recognized everyone on the holiday call. Note to ask Dr. Johnson about afternoon episodes.</div>
+          <div class="jsym"><span class="jsymtag">Mild confusion PM</span><span class="jsymtag">Good sleep</span></div>
+        </div>
+        <div class="jentry">
+          <div class="jmeta"><span class="jdate">July 3 · Mariah</span><span class="jmood hard">Hard day</span></div>
+          <div class="jperson">Aunt Marie</div>
+          <div class="jtext">More pain than usual, PT was tough. She seemed discouraged. Stayed an extra hour. Following up with Karen to adjust intensity.</div>
+          <div class="jsym"><span class="jsymtag">Pain: 6/10</span><span class="jsymtag">PT session</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONEY -->
+  <div class="screen" id="sc-money">
+    <div class="tbar"><h2>Money</h2><p>Spend, budget, and payments</p></div>
+    <div class="content">
+      <div class="card" style="background:#0f1f3d;border-color:#1e3a6e;padding:20px 16px 16px">
+        <div style="font-size:12px;color:#7a9cc8;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:4px">Total care spend · July</div>
+        <div style="font-size:36px;font-weight:500;color:#fff;margin-bottom:2px">$2,840</div>
+        <div style="font-size:13px;color:#e07b3a">▲ $340 vs last month</div>
+        <div style="margin-top:16px;display:flex;gap:20px">
+          <div><div style="font-size:11px;color:#7a9cc8">Insurance</div><div style="font-size:16px;font-weight:500;color:#4caf82">$1,200</div></div>
+          <div><div style="font-size:11px;color:#7a9cc8">Out of pocket</div><div style="font-size:16px;font-weight:500;color:#e07b3a">$1,640</div></div>
+          <div><div style="font-size:11px;color:#7a9cc8">Budget</div><div style="font-size:16px;font-weight:500;color:#fff">$3,200</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><div class="ct" style="margin-bottom:0">Spend + projection</div><div style="font-size:11px;color:#854F0B;background:#FAEEDA;padding:2px 8px;border-radius:6px">Gap Aug →</div></div>
+        <svg viewBox="0 0 335 130" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block">
+          <defs>
+            <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#185FA5" stop-opacity="0.22"/><stop offset="100%" stop-color="#185FA5" stop-opacity="0"/></linearGradient>
+            <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E24B4A" stop-opacity="0.15"/><stop offset="100%" stop-color="#E24B4A" stop-opacity="0"/></linearGradient>
+          </defs>
+          <line x1="20" y1="15" x2="335" y2="15" stroke="#e8e5e0" stroke-width="0.5"/><line x1="20" y1="48" x2="335" y2="48" stroke="#e8e5e0" stroke-width="0.5"/><line x1="20" y1="80" x2="335" y2="80" stroke="#e8e5e0" stroke-width="0.5"/>
+          <text x="0" y="14" font-size="9" fill="#888780">$4k</text><text x="0" y="47" font-size="9" fill="#888780">$3k</text><text x="0" y="79" font-size="9" fill="#888780">$2k</text>
+          <line x1="20" y1="31" x2="295" y2="31" stroke="#BA7517" stroke-width="1" stroke-dasharray="4,3"/><text x="265" y="28" font-size="9" fill="#BA7517">Budget</text>
+          <polygon points="20,65 75,76 130,55 185,26 240,55 295,30 295,100 20,100" fill="url(#sg)"/>
+          <polyline points="20,65 75,76 130,55 185,26 240,55 295,30" fill="none" stroke="#185FA5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <polygon points="295,30 315,14 330,4 335,7 335,100 295,100" fill="url(#pg)"/>
+          <polyline points="295,30 315,14 330,4 335,7" fill="none" stroke="#E24B4A" stroke-width="1.5" stroke-dasharray="4,3" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="20" cy="65" r="3" fill="#185FA5"/><circle cx="75" cy="76" r="3" fill="#185FA5"/><circle cx="130" cy="55" r="3" fill="#185FA5"/><circle cx="185" cy="26" r="3" fill="#185FA5"/><circle cx="240" cy="55" r="3" fill="#185FA5"/>
+          <circle cx="295" cy="30" r="5" fill="#185FA5" stroke="white" stroke-width="1.5"/>
+          <text x="14" y="118" font-size="9" fill="#888780">Feb</text><text x="69" y="118" font-size="9" fill="#888780">Mar</text><text x="124" y="118" font-size="9" fill="#888780">Apr</text><text x="179" y="118" font-size="9" fill="#888780">May</text><text x="234" y="118" font-size="9" fill="#888780">Jun</text><text x="287" y="118" font-size="9" fill="#185FA5" font-weight="500">Jul</text><text x="308" y="118" font-size="9" fill="#E24B4A">Aug→</text>
+        </svg>
+        <div style="display:flex;gap:16px;margin-top:8px">
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:14px;height:2px;background:#185FA5;border-radius:1px"></div><span style="font-size:11px;color:#888780">Actual</span></div>
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:14px;height:2px;background:#E24B4A;border-radius:1px"></div><span style="font-size:11px;color:#888780">Projected</span></div>
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:14px;height:1px;background:#BA7517"></div><span style="font-size:11px;color:#888780">Budget</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ct">Spend by category</div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="width:96px;height:96px;flex-shrink:0">
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#185FA5" stroke-width="18" stroke-dasharray="81 157" stroke-dashoffset="60" transform="rotate(-90 50 50)"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#1D9E75" stroke-width="18" stroke-dasharray="59 179" stroke-dashoffset="-21" transform="rotate(-90 50 50)"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#BA7517" stroke-width="18" stroke-dasharray="31 207" stroke-dashoffset="-80" transform="rotate(-90 50 50)"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#D4537E" stroke-width="18" stroke-dasharray="14 224" stroke-dashoffset="-111" transform="rotate(-90 50 50)"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#7F77DD" stroke-width="18" stroke-dasharray="53 185" stroke-dashoffset="-125" transform="rotate(-90 50 50)"/>
+            <text x="50" y="47" text-anchor="middle" font-size="11" font-weight="500" fill="#1a1a18">$2,840</text>
+            <text x="50" y="59" text-anchor="middle" font-size="8" fill="#888780">total</text>
+          </svg>
+          <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between"><div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:50%;background:#185FA5"></div><span style="font-size:12px">Home aide</span></div><span style="font-size:12px;font-weight:500">$960</span></div>
+            <div style="display:flex;justify-content:space-between"><div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:50%;background:#1D9E75"></div><span style="font-size:12px">Live-in care</span></div><span style="font-size:12px;font-weight:500">$700</span></div>
+            <div style="display:flex;justify-content:space-between"><div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:50%;background:#BA7517"></div><span style="font-size:12px">Medicare</span></div><span style="font-size:12px;font-weight:500">$370</span></div>
+            <div style="display:flex;justify-content:space-between"><div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:50%;background:#D4537E"></div><span style="font-size:12px">Therapy</span></div><span style="font-size:12px;font-weight:500">$170</span></div>
+            <div style="display:flex;justify-content:space-between"><div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:50%;background:#7F77DD"></div><span style="font-size:12px">Rx + other</span></div><span style="font-size:12px;font-weight:500">$640</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ct">Pay providers</div>
+        <div class="fi"><div><div class="fn">Rosa Martinez</div><div class="fsb">Home aide · due July 15</div></div><div style="display:flex;align-items:center;gap:8px"><span class="fa fneg">$960</span><button class="pay-btn" onclick="showPay('Rosa Martinez','$960','Home aide · July payroll')">Pay</button></div></div>
+        <div class="fi"><div><div class="fn">Thomas Williams</div><div class="fsb">Live-in aide · July</div></div><div style="display:flex;align-items:center;gap:8px"><span class="fa fneg">$2,100</span><button class="pay-btn" onclick="showPay('Thomas Williams','$2,100','Live-in aide · July')">Pay</button></div></div>
+        <div class="fi"><div><div class="fn">Karen Powell, PT</div><div class="fsb">Insurance claim in progress</div></div><button class="pay-btn sub">Submitted</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEAM -->
+  <div class="screen" id="sc-team">
+    <div class="tbar"><h2>Team</h2><p>Providers, family, and documents</p></div>
+    <div class="content">
+      <div class="gap-alert"><i class="ti ti-alert-triangle"></i><div class="gap-txt">Budget gap projected for August — live-in aide rate increase adds <strong>$640</strong> above plan.</div></div>
+      <div class="card">
+        <div class="ct">Physicians</div>
+        <div class="prv"><div class="prvh"><div class="av avbl avlg">DJ</div><div class="prvi"><div class="prvn">Dr. Marcus Johnson</div><div class="prvt">Neurologist · Grandpa Earl</div></div></div><div class="prvd"><span class="ptag">Howard Univ. Hospital</span><span class="ptag">(202) 555-0141</span><span class="ptag paid">Next: July 6</span></div></div>
+        <div class="prv"><div class="prvh"><div class="av avte avlg">AB</div><div class="prvi"><div class="prvn">Dr. Angela Brown</div><div class="prvt">Cardiologist · Grandma Mae</div></div></div><div class="prvd"><span class="ptag">MedStar Health</span><span class="ptag">(202) 555-0188</span><span class="ptag due">Next: July 10</span></div></div>
+      </div>
+      <div class="card">
+        <div class="ct">Aides and live-in care</div>
+        <div class="prv"><div class="prvh"><div class="av avpk avlg">RM</div><div class="prvi"><div class="prvn">Rosa Martinez</div><div class="prvt">Home aide · Grandma Mae · 20 hrs/wk</div></div></div><div class="prvd"><span class="ptag">$24/hr · $960/mo</span><span class="ptag paid">Paid through July 15</span><button class="pay-btn" style="margin-left:auto" onclick="showPay('Rosa Martinez','$960','Home aide · July payroll')">Pay</button></div></div>
+        <div class="prv"><div class="prvh"><div class="av avgr avlg">TW</div><div class="prvi"><div class="prvn">Thomas Williams</div><div class="prvt">Live-in aide · Grandpa Earl</div></div></div><div class="prvd"><span class="ptag">$2,100/mo</span><span class="ptag due">Rate ↑ Aug 1</span><button class="pay-btn" style="margin-left:auto" onclick="showPay('Thomas Williams','$2,100','Live-in aide · July')">Pay</button></div></div>
+        <div class="prv"><div class="prvh"><div class="av avpk avlg">KP</div><div class="prvi"><div class="prvn">Karen Powell, PT</div><div class="prvt">Physical therapist · Aunt Marie</div></div></div><div class="prvd"><span class="ptag">$85/session · 2x/wk</span><span class="ptag">Insurance pending</span><button class="pay-btn sub" style="margin-left:auto">Submitted</button></div></div>
+      </div>
+      <div class="card">
+        <div class="ct">Family caregivers</div>
+        <div class="prow"><div class="av avbl">CH</div><div class="pi"><div class="pn">Chuck Harris</div><div class="ps">Primary · finances</div></div><span style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--ba);color:var(--ta)">Admin</span></div>
+        <div class="prow"><div class="av avpu">MH</div><div class="pi"><div class="pn">Mariah Harris</div><div class="ps">Transport · coordination</div></div><span style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--ba);color:var(--ta)">Admin</span></div>
+        <div class="prow"><div class="av avte">VH</div><div class="pi"><div class="pn">Vanessa Harris</div><div class="ps">Pharmacy · check-ins</div></div><span style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--bsu);color:var(--tsu)">Caregiver</span></div>
+        <div class="prow"><div class="av avco">JH</div><div class="pi"><div class="pn">Jack Harris</div><div class="ps">Weekend coverage</div></div><span style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--bsu);color:var(--tsu)">Caregiver</span></div>
+      </div>
+      <div class="card">
+        <div class="ct">Documents</div>
+        <div class="row-r"><div class="row-ri"><div class="row-ric" style="background:#EEEDFE;color:#3C3489"><i class="ti ti-scale"></i></div><div><div class="row-rn">Legal</div><div class="row-rs">6 docs · POA, wills, living wills</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+        <div class="row-r"><div class="row-ri"><div class="row-ric" style="background:#E6F1FB;color:#0C447C"><i class="ti ti-heart-rate-monitor"></i></div><div><div class="row-rn">Medical</div><div class="row-rs">12 docs · records, test results</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+        <div class="row-r"><div class="row-ri"><div class="row-ric" style="background:#E1F5EE;color:#085041"><i class="ti ti-building-bank"></i></div><div><div class="row-rn">Financial</div><div class="row-rs">9 docs · insurance, Medicare</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MORE -->
+  <div class="screen" id="sc-more">
+    <div class="tbar"><h2>More</h2><p>Settings and payment methods</p></div>
+    <div class="content">
+      <div class="card">
+        <div class="ct">Payment methods</div>
+        <div class="row-r"><div class="row-ri"><div class="row-ric" style="background:#E6F1FB;color:#0C447C"><i class="ti ti-building-bank"></i></div><div><div class="row-rn">Bank account</div><div class="row-rs">Chase ···4821 · connected</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+        <div class="row-r"><div class="row-ri"><div class="row-ric" style="background:#FBEAF0;color:#72243E"><i class="ti ti-brand-venmo"></i></div><div><div class="row-rn">Venmo</div><div class="row-rs">@chuck-harris · connected</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+        <div class="row-r"><div class="row-ri"><div class="row-ric" style="background:#EAF3DE;color:#27500A"><i class="ti ti-bolt"></i></div><div><div class="row-rn">Zelle</div><div class="row-rs">chuck@harris.com · connected</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+        <div class="row-r"><div class="row-ri"><div class="row-ric" style="background:#EEEDFE;color:#3C3489"><i class="ti ti-credit-card"></i></div><div><div class="row-rn">Debit card</div><div class="row-rs">Visa ···9204 · connected</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+      </div>
+      <div class="card">
+        <div class="ct">Circle settings</div>
+        <div class="row-r"><div class="row-ri"><div class="row-ric" style="background:#E6F1FB;color:#0C447C"><i class="ti ti-users"></i></div><div><div class="row-rn">Manage members</div><div class="row-rs">5 members · roles and access</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+        <div class="row-r"><div class="row-ri"><div class="row-ric" style="background:#EAF3DE;color:#27500A"><i class="ti ti-bell"></i></div><div><div class="row-rn">Notifications</div><div class="row-rs">Reminders and alerts</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+        <div class="row-r"><div class="row-ri"><div class="row-ric" style="background:#e8e4de;color:#5c5c58"><i class="ti ti-help"></i></div><div><div class="row-rn">Help and support</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- bottom nav -->
+  <nav class="bnav">
+    <button class="nb active" id="nb-home" onclick="go('home')"><i class="ti ti-home"></i><span>Home</span></button>
+    <button class="nb" id="nb-care" onclick="go('care')"><i class="ti ti-heart"></i><span>Care</span></button>
+    <button class="nb" id="nb-money" onclick="go('money')"><i class="ti ti-wallet"></i><span>Money</span></button>
+    <button class="nb" id="nb-team" onclick="go('team')"><i class="ti ti-users"></i><span>Team</span></button>
+    <button class="nb" id="nb-more" onclick="go('more')"><i class="ti ti-dots"></i><span>More</span></button>
+  </nav>
+
+  <button class="fab" id="fab-btn" onclick="toggleQA()" aria-label="Quick add"><i class="ti ti-plus"></i></button>
+
+  <div class="qamenu" id="qa-menu" style="display:none">
+    <button class="qa-btn" style="background:#E6F1FB;color:#0C447C" onclick="showQASheet('task')"><i class="ti ti-clipboard-plus"></i> Add task</button>
+    <button class="qa-btn" style="background:#EAF3DE;color:#3B6D11" onclick="showQASheet('med')"><i class="ti ti-pill"></i> Log medication</button>
+    <button class="qa-btn" style="background:#FAEEDA;color:#854F0B" onclick="showQASheet('journal')"><i class="ti ti-pencil"></i> Journal entry</button>
+    <button class="qa-btn" style="background:#EEEDFE;color:#3C3489" onclick="showQASheet('payment')"><i class="ti ti-wallet"></i> Make a payment</button>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div class="overlay" id="notif-overlay" style="display:none" onclick="hideOverlay('notif-overlay',event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h3>Notifications</h3>
+      <div class="sheet-sub">3 alerts need attention</div>
+      <div class="notif-item">
+        <div class="notif-icon" style="background:#FAEEDA;color:#854F0B"><i class="ti ti-pill"></i></div>
+        <div class="notif-info"><div class="notif-title">Medication due — Grandma Mae</div><div class="notif-sub">Metformin 500mg due at 8:00 PM with dinner. Not yet confirmed.</div><div class="notif-time">Due in 3 hours</div></div>
+      </div>
+      <div class="notif-item">
+        <div class="notif-icon" style="background:#FCEBEB;color:#A32D2D"><i class="ti ti-wallet"></i></div>
+        <div class="notif-info"><div class="notif-title">Payment due — Rosa Martinez</div><div class="notif-sub">Home aide payroll of $960 due July 15. 9 days remaining.</div><div class="notif-time" style="cursor:pointer;color:#185FA5" onclick="hideOverlay('notif-overlay');showPay('Rosa Martinez','$960','Home aide · July payroll')">Tap to pay →</div></div>
+      </div>
+      <div class="notif-item">
+        <div class="notif-icon" style="background:#E6F1FB;color:#0C447C"><i class="ti ti-calendar"></i></div>
+        <div class="notif-info"><div class="notif-title">Appointment tomorrow — Grandma Mae</div><div class="notif-sub">Cardiology follow-up at MedStar, 10:00 AM. Reminder to confirm transportation.</div><div class="notif-time">July 10 · 10:00 AM</div></div>
+      </div>
+      <button class="sheet-cancel" onclick="hideOverlay('notif-overlay')">Dismiss all</button>
+    </div>
+  </div>
+
+  <!-- PAY -->
+  <div class="overlay" id="pay-overlay" style="display:none" onclick="hideOverlay('pay-overlay',event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <h3 id="pay-name">Rosa Martinez</h3>
+      <div class="sheet-sub" id="pay-desc">Home aide · July payroll</div>
+      <div class="pay-method" onclick="payWith('Bank transfer')"><div class="pay-ico" style="background:#E6F1FB;color:#0C447C"><i class="ti ti-building-bank"></i></div><div class="pay-inf"><div class="pay-nm">Bank transfer</div><div class="pay-ds">Chase ···4821 · 1–2 business days · free</div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+      <div class="pay-method" onclick="payWith('Venmo')"><div class="pay-ico" style="background:#FBEAF0;color:#72243E"><i class="ti ti-brand-venmo"></i></div><div class="pay-inf"><div class="pay-nm">Venmo</div><div class="pay-ds">Instant · free for bank-funded transfers</div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+      <div class="pay-method" onclick="payWith('Zelle')"><div class="pay-ico" style="background:#EAF3DE;color:#27500A"><i class="ti ti-bolt"></i></div><div class="pay-inf"><div class="pay-nm">Zelle</div><div class="pay-ds">Instant · free · requires Zelle account</div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+      <div class="pay-method" onclick="payWith('Debit card')"><div class="pay-ico" style="background:#EEEDFE;color:#3C3489"><i class="ti ti-credit-card"></i></div><div class="pay-inf"><div class="pay-nm">Debit card</div><div class="pay-ds">Visa ···9204 · instant · small fee may apply</div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+      <button class="sheet-cancel" onclick="hideOverlay('pay-overlay')">Cancel</button>
+    </div>
+  </div>
+
+  <!-- PAY CONFIRM -->
+  <div class="overlay" id="pay-confirm" style="display:none">
+    <div class="sheet" style="text-align:center;padding:32px 20px">
+      <div style="width:60px;height:60px;border-radius:50%;background:#EAF3DE;display:flex;align-items:center;justify-content:center;margin:0 auto 16px"><i class="ti ti-check" style="font-size:28px;color:#3B6D11"></i></div>
+      <h3 style="margin-bottom:8px">Payment sent</h3>
+      <div style="font-size:14px;color:#888780;margin-bottom:24px" id="confirm-msg"></div>
+      <button onclick="hideOverlay('pay-confirm')" style="background:#185FA5;color:white;padding:12px 32px;border-radius:10px;font-size:15px;font-weight:500;cursor:pointer;border:none;font-family:inherit">Done</button>
+    </div>
+  </div>
+
+  <!-- QUICK ADD -->
+  <div class="overlay" id="qa-overlay" style="display:none" onclick="hideOverlay('qa-overlay',event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div id="qa-task" style="display:none">
+        <h3>Add task</h3>
+        <div class="sheet-sub">Who is this task for?</div>
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <div class="ob-chip sel" onclick="pickOne(this)">Grandma Mae</div>
+          <div class="ob-chip" onclick="pickOne(this)">Grandpa Earl</div>
+          <div class="ob-chip" onclick="pickOne(this)">Aunt Marie</div>
+        </div>
+        <div class="ob-field"><div class="ob-label">Task description</div><input class="ob-input" placeholder="Blood pressure check"/></div>
+        <div class="ob-field"><div class="ob-label">Due time</div><input class="ob-input" type="time" value="20:00"/></div>
+        <button onclick="hideOverlay('qa-overlay')" style="width:100%;padding:12px;background:#185FA5;color:white;border-radius:10px;font-size:15px;font-weight:500;border:none;cursor:pointer;font-family:inherit;margin-top:8px">Add task</button>
+      </div>
+      <div id="qa-med" style="display:none">
+        <h3>Log medication</h3>
+        <div class="sheet-sub">Mark a medication as taken</div>
+        <div class="pay-method"><div class="pay-ico" style="background:#EEEDFE;color:#3C3489"><i class="ti ti-pill"></i></div><div class="pay-inf"><div class="pay-nm">Metformin 500mg</div><div class="pay-ds">Grandma Mae · Due 8:00 PM</div></div><span style="font-size:12px;font-weight:500;color:#854F0B;background:#FAEEDA;padding:4px 10px;border-radius:6px">Pending</span></div>
+        <div class="pay-method"><div class="pay-ico" style="background:#EEEDFE;color:#3C3489"><i class="ti ti-pill"></i></div><div class="pay-inf"><div class="pay-nm">Memantine 10mg</div><div class="pay-ds">Grandpa Earl · Due 6:00 PM</div></div><span style="font-size:12px;font-weight:500;color:#854F0B;background:#FAEEDA;padding:4px 10px;border-radius:6px">Pending</span></div>
+        <button onclick="hideOverlay('qa-overlay')" style="width:100%;padding:12px;background:#185FA5;color:white;border-radius:10px;font-size:15px;font-weight:500;border:none;cursor:pointer;font-family:inherit;margin-top:4px">Done</button>
+      </div>
+      <div id="qa-journal" style="display:none">
+        <h3>Journal entry</h3>
+        <div class="sheet-sub">However it went is fine. Just get it down.</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <div class="ob-chip sel" onclick="pickOne(this)">Grandma Mae</div>
+          <div class="ob-chip" onclick="pickOne(this)">Grandpa Earl</div>
+          <div class="ob-chip" onclick="pickOne(this)">Aunt Marie</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <div class="ob-chip sel" onclick="pickOne(this)">Good day</div>
+          <div class="ob-chip" onclick="pickOne(this)">Okay</div>
+          <div class="ob-chip" onclick="pickOne(this)">Hard day</div>
+        </div>
+        <div class="ob-field"><textarea class="ob-input" rows="3" placeholder="What happened today? Any symptoms, mood changes, or notable moments…" style="resize:none"></textarea></div>
+        <button onclick="hideOverlay('qa-overlay')" style="width:100%;padding:12px;background:#185FA5;color:white;border-radius:10px;font-size:15px;font-weight:500;border:none;cursor:pointer;font-family:inherit;margin-top:4px">Save entry</button>
+      </div>
+      <div id="qa-payment" style="display:none">
+        <h3>Make a payment</h3>
+        <div class="sheet-sub">Who would you like to pay?</div>
+        <div class="pay-method" onclick="hideOverlay('qa-overlay');showPay('Rosa Martinez','$960','Home aide · July payroll')"><div class="pay-ico avpk" style="border-radius:50%"><span style="font-size:14px;font-weight:500">RM</span></div><div class="pay-inf"><div class="pay-nm">Rosa Martinez</div><div class="pay-ds">$960 due · Home aide payroll</div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+        <div class="pay-method" onclick="hideOverlay('qa-overlay');showPay('Thomas Williams','$2,100','Live-in aide · July')"><div class="pay-ico avgr" style="border-radius:50%"><span style="font-size:14px;font-weight:500">TW</span></div><div class="pay-inf"><div class="pay-nm">Thomas Williams</div><div class="pay-ds">$2,100 · Live-in aide</div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></div>
+        <button class="sheet-cancel" onclick="hideOverlay('qa-overlay')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div class="ob-screen" id="ob-screen" style="display:none">
+    <div class="sbar" style="background:var(--s2)"><span class="sbar-t">9:41</span><button onclick="hideOb()" style="font-size:13px;color:var(--tm);border:none;background:none;cursor:pointer;font-family:inherit">Skip</button></div>
+    <div style="padding:8px 20px 0"><div class="ob-progress"><div class="ob-bar" id="ob-bar" style="width:33%"></div></div></div>
+    <div class="ob-body">
+      <div class="ob-step active" id="ob-step-1">
+        <div class="ob-icon" style="background:#FAEEDA;color:#854F0B"><i class="ti ti-heart"></i></div>
+        <div class="ob-title">Who are you caring for?</div>
+        <div class="ob-desc">Start with one person. You can add more whenever you're ready — no rush.</div>
+        <div class="ob-field"><div class="ob-label">Their name</div><input class="ob-input" value="Grandma Mae"/></div>
+        <div class="ob-field"><div class="ob-label">Relationship to you</div>
+          <select class="ob-select"><option>Grandmother</option><option>Grandfather</option><option>Parent</option><option>Aunt / Uncle</option><option>Sibling</option><option>Spouse / Partner</option><option>Other</option></select>
+        </div>
+        <div class="ob-field"><div class="ob-label">Type of care needed</div>
+          <div class="ob-chips">
+            <div class="ob-chip sel" onclick="toggleChip(this)">Home care</div>
+            <div class="ob-chip" onclick="toggleChip(this)">Memory care</div>
+            <div class="ob-chip" onclick="toggleChip(this)">Post-op recovery</div>
+            <div class="ob-chip" onclick="toggleChip(this)">Hospice</div>
+          </div>
+        </div>
+        <div class="ob-spacer"></div>
+        <div class="ob-actions"><button class="ob-primary" onclick="obStep(2)">Continue →</button></div>
+      </div>
+
+      <div class="ob-step" id="ob-step-2">
+        <div class="ob-icon" style="background:#E1F5EE;color:#085041"><i class="ti ti-users"></i></div>
+        <div class="ob-title">Build your circle</div>
+        <div class="ob-desc">Nobody carries this alone. Invite family or friends to share the tasks, the updates, and the costs.</div>
+        <div class="ob-invite-row">
+          <input class="ob-input" placeholder="name@example.com" id="invite-input"/>
+          <button class="ob-invite-btn" onclick="addInvite()">Invite</button>
+        </div>
+        <div id="invite-list"></div>
+        <div style="padding:12px;background:var(--s1);border-radius:10px;font-size:13px;color:var(--tm);line-height:1.5"><strong style="color:var(--tp)">They'll get a text or email</strong> with a link to join your circle. You control what they can see and do.</div>
+        <div class="ob-spacer"></div>
+        <div class="ob-actions"><button class="ob-primary" onclick="obStep(3)">Continue →</button><button class="ob-secondary" onclick="obStep(3)">Skip for now</button></div>
+      </div>
+
+      <div class="ob-step" id="ob-step-3">
+        <div class="ob-icon" style="background:#E6F1FB;color:#0C447C"><i class="ti ti-clipboard-check"></i></div>
+        <div class="ob-title">Add one thing</div>
+        <div class="ob-desc">Not everything. Just one thing that needs to happen today for Grandma Mae.</div>
+        <div class="ob-chips" style="margin-bottom:16px">
+          <div class="ob-chip" onclick="setTask(this)">Morning medications</div>
+          <div class="ob-chip" onclick="setTask(this)">Check in call</div>
+          <div class="ob-chip" onclick="setTask(this)">Doctor appointment</div>
+          <div class="ob-chip" onclick="setTask(this)">Blood pressure check</div>
+        </div>
+        <div class="ob-field"><div class="ob-label">Or type your own</div><input class="ob-input" id="task-input" placeholder="What needs to happen?"/></div>
+        <div class="ob-field"><div class="ob-label">Assign to</div>
+          <select class="ob-select"><option>Me</option><option>Chuck Harris</option><option>Vanessa Harris</option><option>Jack Harris</option></select>
+        </div>
+        <div class="ob-spacer"></div>
+        <div class="ob-actions"><button class="ob-primary" onclick="hideOb()">You're all set</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function go(n){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active')});
+  document.querySelectorAll('.nb').forEach(function(b){b.classList.remove('active')});
+  var s=document.getElementById('sc-'+n);
+  s.classList.add('active');
+  document.getElementById('nb-'+n).classList.add('active');
+  s.scrollTop=0;
+  hideQA();
+}
+function showOverlay(id){document.getElementById(id).style.display='flex';}
+function hideOverlay(id,e){if(!e||e.target===document.getElementById(id))document.getElementById(id).style.display='none';}
+
+var _payName='',_payAmt='';
+function showPay(name,amt,desc){
+  _payName=name;_payAmt=amt;
+  document.getElementById('pay-name').textContent=name;
+  document.getElementById('pay-desc').innerHTML=desc+' · <strong>'+amt+'</strong>';
+  showOverlay('pay-overlay');
+}
+function payWith(method){
+  hideOverlay('pay-overlay');
+  document.getElementById('confirm-msg').textContent=_payAmt+' sent to '+_payName+' via '+method;
+  showOverlay('pay-confirm');
+}
+
+var qaOpen=false;
+function toggleQA(){
+  qaOpen=!qaOpen;
+  document.getElementById('qa-menu').style.display=qaOpen?'flex':'none';
+  document.getElementById('fab-btn').style.transform=qaOpen?'rotate(45deg)':'rotate(0deg)';
+}
+function hideQA(){
+  qaOpen=false;
+  document.getElementById('qa-menu').style.display='none';
+  document.getElementById('fab-btn').style.transform='rotate(0deg)';
+}
+function showQASheet(type){
+  hideQA();
+  ['task','med','journal','payment'].forEach(function(t){document.getElementById('qa-'+t).style.display='none'});
+  document.getElementById('qa-'+type).style.display='block';
+  showOverlay('qa-overlay');
+}
+
+function showObOnboarding(){document.getElementById('ob-screen').style.display='flex';obStep(1);}
+function hideOb(){document.getElementById('ob-screen').style.display='none';}
+function obStep(n){
+  document.querySelectorAll('.ob-step').forEach(function(s){s.classList.remove('active')});
+  document.getElementById('ob-step-'+n).classList.add('active');
+  document.getElementById('ob-bar').style.width=Math.round(n/3*100)+'%';
+}
+function toggleChip(el){el.classList.toggle('sel');}
+function pickOne(el){
+  el.parentNode.querySelectorAll('.ob-chip').forEach(function(c){c.classList.remove('sel')});
+  el.classList.add('sel');
+}
+function setTask(el){
+  document.querySelectorAll('#ob-step-3 .ob-chip').forEach(function(c){c.classList.remove('sel')});
+  el.classList.add('sel');
+  document.getElementById('task-input').value=el.textContent;
+}
+function addInvite(){
+  var input=document.getElementById('invite-input');
+  var v=input.value.trim();
+  if(!v)return;
+  var d=document.createElement('div');
+  d.className='ob-invited';
+  d.innerHTML='<i class="ti ti-check"></i><span>'+v+' — invite sent</span>';
+  document.getElementById('invite-list').appendChild(d);
+  input.value='';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+{% include "_brand.html" %}
+{% if has_video %}
+<div class="card" style="padding:0;overflow:hidden;background:#000">
+  <video controls playsinline preload="metadata" style="width:100%;display:block" src="{% url 'landing_video' %}"></video>
+</div>
+{% endif %}
+<div class="card">
+  <h1>Care, shared.</h1>
+  <p class="sub">Coordinate care for the people you love — tasks, medications, appointments, and a shared journal, across your whole family.</p>
+  <a class="btn" href="{% url 'signup' %}">Create your account</a>
+  <a class="btn ghost" href="{% url 'login' %}">Log in</a>
+  <p class="muted" style="margin-top:14px;text-align:center"><a href="{% url 'faq' %}">Questions &amp; answers →</a></p>
+  <p class="muted" style="margin-top:8px;text-align:center"><a href="{% url 'install' %}">📱 Add to your phone's home screen</a></p>
+</div>
+<p class="help" style="text-align:center;margin:14px 0 4px"><a href="{% url 'privacy' %}">Privacy</a> · <a href="{% url 'terms' %}">Terms</a></p>
+{% endblock %}

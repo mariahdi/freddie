@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Suggestion board · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Suggestion board</h1><p>What the family's suggested — and where it stands</p></div>
+
+{% if suggested %}
+<div class="card" style="background:var(--accent-soft);border-color:transparent;display:flex;gap:10px;align-items:flex-start">
+  <i class="ti ti-circle-check" style="color:var(--accent);font-size:18px;margin-top:1px"></i>
+  <div style="font-size:13.5px;color:var(--tp)">Thanks — your idea's on the board for review. 💛</div>
+</div>
+{% endif %}
+
+{% include "_sugboard_section.html" with title="To review" items=buckets.review empty="Nothing waiting to be reviewed." %}
+{% include "_sugboard_section.html" with title="In progress" items=buckets.progress empty="Nothing being worked on right now." %}
+{% include "_sugboard_section.html" with title="Resolved" items=buckets.resolved empty="Nothing resolved yet." %}
+
+<div class="sh" id="suggest">Add a suggestion</div>
+<div class="card">
+  <p class="help" style="margin-bottom:10px">Have an idea to make Willow Village better? Everyone can see the board; sign it or stay anonymous.</p>
+  <form method="post" action="{% url 'submit_suggestion' circle.id %}">{% csrf_token %}
+    <textarea name="body" rows="3" placeholder="I wish the app could…" required></textarea>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:400;color:var(--ink)"><input type="checkbox" name="sign" value="1" style="width:auto"> Sign my name (leave unchecked to post anonymously)</label>
+    <button type="submit">Post to the board</button>
+  </form>
+</div>
+
+{% include "_circlenav.html" %}
+{% endblock %}

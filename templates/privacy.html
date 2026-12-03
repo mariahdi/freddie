@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy · Willow Village{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'landing' %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← Back</a>
+  {% include "_brand.html" %}
+</div>
+<div class="tbar"><h1>Privacy Policy</h1><p>Last updated: July 2026</p></div>
+
+<div class="card" style="line-height:1.6">
+  <p>Willow Village (“we,” “us”) helps families coordinate care for a loved one. This policy explains what we collect, how we use it, and the choices you have. We treat your family’s information carefully.</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">What we collect</h2>
+  <ul style="margin:0;padding-left:20px">
+    <li><b>Account info:</b> your name, email, and — if you add it — your mobile phone number.</li>
+    <li><b>Care information you enter:</b> appointments, medications, tasks, journal notes, and messages inside your family’s private village.</li>
+    <li><b>Basic usage data</b> needed to run and secure the service.</li>
+  </ul>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">How we use it</h2>
+  <p style="margin:0">We use your information only to provide Willow Village — to show your family’s care details to the people you’ve invited, and to send the notifications you choose to turn on (in-app, email, and text).</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Mobile phone numbers &amp; text messages (SMS)</h2>
+  <ul style="margin:0;padding-left:20px">
+    <li><b>We do not sell, rent, or share your mobile phone number or your SMS opt-in information with third parties or affiliates for their marketing or promotional purposes.</b> Mobile information and consent are never shared with third parties for marketing.</li>
+    <li>You <b>opt in</b> to text messages by turning on the “Text” notification channel in the app’s settings. You only receive texts about your own family’s care.</li>
+    <li><b>Message frequency varies</b>, based on your notification settings and your family’s activity.</li>
+    <li><b>Message and data rates may apply.</b></li>
+    <li>Reply <b>STOP</b> to opt out of texts at any time. Reply <b>HELP</b> for help.</li>
+  </ul>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Your family’s data is isolated</h2>
+  <p style="margin:0">Each family’s village is walled off from every other family at the database level. Only the people you invite to your village can see its information.</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">We don’t sell your data</h2>
+  <p style="margin:0">We do not sell your personal information, health information, or contact details.</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Your choices</h2>
+  <ul style="margin:0;padding-left:20px">
+    <li>Turn any notification channel on or off in <b>Settings → Notifications</b>.</li>
+    <li>Ask us to export or permanently delete your family’s data.</li>
+  </ul>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Security</h2>
+  <p style="margin:0">Information is encrypted in transit and at rest, and access is limited to what’s needed to run the service.</p>
+
+  <h2 style="font-size:18px;margin:18px 0 6px">Contact</h2>
+  <p style="margin:0">Questions about this policy? Email <a href="mailto:support@willowvillage.app">support@willowvillage.app</a>.</p>
+</div>
+
+<p class="help" style="text-align:center;margin:12px 0"><a href="{% url 'terms' %}">Terms &amp; Conditions</a></p>
+{% endblock %}

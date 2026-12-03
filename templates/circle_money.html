@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Money · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Money</h1></div>
+
+<a class="row-r" href="{% url 'circle_reimbursements' circle.id %}" style="background:var(--s1);border:.5px solid var(--b);border-radius:14px;padding:12px 14px;margin-bottom:14px"><div class="row-ri"><div class="row-ric"><i class="ti ti-cash"></i></div><div><div class="row-rn">Pay me back{% if reimb_count %} · ${{ reimb_owed|floatformat:2 }} owed{% endif %}</div><div class="row-rs">{% if reimb_count %}{{ reimb_count }} open request{{ reimb_count|pluralize }} — tap to settle{% else %}Reimbursement requests from the village{% endif %}</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+
+<div class="card dark">
+  <div style="font-size:12px;color:#b9c4a8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Care spend · this month</div>
+  <div style="font-size:36px;font-weight:600;margin-bottom:2px">${{ total }}</div>
+  <div style="display:flex;gap:22px;margin-top:14px">
+    {% if budget %}<div><div style="font-size:11px;color:#b9c4a8">Budget</div><div style="font-size:16px;font-weight:600">${{ budget }}</div></div>{% endif %}
+    {% if budget and remaining %}<div><div style="font-size:11px;color:#b9c4a8">Left</div><div style="font-size:16px;font-weight:600;color:#8fd39a">${{ remaining }}</div></div>{% endif %}
+    {% if over %}<div><div style="font-size:11px;color:#b9c4a8">Over</div><div style="font-size:16px;font-weight:600;color:#e79aa4">${{ over }}</div></div>{% endif %}
+  </div>
+</div>
+
+{% if over %}
+<div class="card" style="background:var(--bd);border-color:#f0c4c4;display:flex;gap:10px;align-items:flex-start">
+  <i class="ti ti-alert-triangle" style="color:var(--tdr);font-size:18px;margin-top:1px"></i>
+  <div style="font-size:13px;color:var(--tdr);line-height:1.5">You're ${{ over }} over budget this month.</div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="ct">Spend by category</div>
+  {% if cat_rows %}
+  <div style="display:flex;align-items:center;gap:18px">
+    <svg viewBox="0 0 100 100" style="width:104px;height:104px;flex-shrink:0;transform:rotate(-90deg)">
+      {% for c in cat_rows %}<circle cx="50" cy="50" r="38" fill="none" stroke="{{ c.color }}" stroke-width="15" stroke-dasharray="{{ c.dash }}" stroke-dashoffset="{{ c.offset }}"/>{% endfor %}
+    </svg>
+    <div style="flex:1;display:flex;flex-direction:column;gap:9px">
+      {% for c in cat_rows %}
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="display:flex;align-items:center;gap:7px;font-size:12.5px"><span style="width:9px;height:9px;border-radius:50%;background:{{ c.color }};display:inline-block"></span>{{ c.label }}</span>
+        <span style="font-size:12.5px;font-weight:600">${{ c.dollars }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}<p class="muted">No spending logged this month yet.</p>{% endif %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-plus"></i> Log an expense</div></summary>
+    <form method="post" action="{% url 'add_expense' circle.id %}">{% csrf_token %}
+      <label>Amount ($)</label><input type="text" inputmode="decimal" name="amount" placeholder="960" required>
+      <label>Category</label><select name="category">{% for value, label in categories %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <label>Date</label><input type="date" name="incurred_on">
+      {% if recipients %}<label>For</label><select name="care_recipient"><option value="">Whole village</option>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>{% endif %}
+      <label>Note</label><input type="text" name="note" placeholder="Home aide · July">
+      <button type="submit">Add expense</button>
+    </form>
+  </details>
+</div>
+
+<div class="card">
+  <div class="ct">Projected costs</div>
+  <div style="display:flex;gap:22px;margin-bottom:14px">
+    <div><div style="font-size:11px;color:var(--tm);text-transform:uppercase;letter-spacing:.4px">Est. monthly</div><div style="font-size:22px;font-weight:700">${{ projected_monthly }}</div></div>
+    <div><div style="font-size:11px;color:var(--tm);text-transform:uppercase;letter-spacing:.4px">Est. year</div><div style="font-size:22px;font-weight:700">${{ projected_year }}</div></div>
+  </div>
+  <div style="display:flex;align-items:flex-end;gap:5px;height:110px">
+    {% for s in proj_series %}
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%" title="{{ s.label }}: ${{ s.dollars }}{% if s.projected %} (est.){% endif %}">
+      <div style="width:100%;border-radius:5px 5px 0 0;height:{{ s.h }}%;min-height:3px;{% if s.projected %}background:var(--accent-soft);border:1px dashed var(--accent){% else %}background:var(--accent){% endif %}"></div>
+    </div>
+    {% endfor %}
+  </div>
+  <div style="display:flex;gap:5px;margin-top:5px">
+    {% for s in proj_series %}<div style="flex:1;text-align:center;font-size:10px;color:var(--tm)">{{ s.label }}</div>{% endfor %}
+  </div>
+  <div style="display:flex;gap:16px;margin-top:12px">
+    <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--tm)"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent)"></span>Actual</span>
+    <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--tm)"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent-soft);border:1px dashed var(--accent)"></span>Projected</span>
+  </div>
+  <p class="help" style="margin-top:10px">Estimated from your recurring caregiver costs and recent spending — a guide, not a guarantee.</p>
+</div>
+
+<div class="card">
+  <div class="ct">Recent expenses</div>
+  {% for e in expenses %}
+    <div class="item" style="display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-size:14px">{{ e.get_category_display }}{% if e.note %} · {{ e.note }}{% endif %}</div><div class="help">{{ e.incurred_on|date:"M j" }}{% if e.care_recipient %} · {{ e.care_recipient.name }}{% endif %}</div></div>
+      <div style="font-weight:600">${{ e.dollars }}</div>
+    </div>
+  {% empty %}<p class="muted">No expenses yet.</p>{% endfor %}
+</div>
+
+{% if payees %}
+<div class="card">
+  <div class="ct">Pay caregivers</div>
+  {% for p in payees %}
+    <div style="padding:8px 0;border-bottom:.5px solid var(--b)">
+      <div class="fi" style="border:0;padding:0">
+        <div><div class="fn">{{ p.name }}</div><div class="fsb">{{ p.get_kind_display }} · ${{ p.monthly_cost }}/mo{% if p.pay_handle %} · {{ p.get_pay_method_display }} {{ p.pay_handle }}{% endif %}</div></div>
+        {% if p.paid_this_month %}<span class="pay-btn sub">Paid</span>{% endif %}
+      </div>
+      {% if p.pay_handle %}
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <span style="color:var(--tm)">$</span><input type="text" inputmode="decimal" id="amt-{{ p.id }}" value="{{ p.monthly_cost }}" style="width:84px" aria-label="Amount">
+        <button type="button" class="pay-btn" onclick="payVia('{{ p.pay_method }}','{{ p.pay_handle|escapejs }}','amt-{{ p.id }}','Caregiving — {{ circle.name|escapejs }}')">Pay with {{ p.get_pay_method_display }}</button>
+        <form method="post" action="{% url 'record_payment' circle.id p.id %}" style="margin:0;width:auto">{% csrf_token %}<button class="pay-btn sub" title="Log without paying">Mark paid</button></form>
+      </div>
+      {% elif not p.paid_this_month %}
+      <form method="post" action="{% url 'record_payment' circle.id p.id %}" style="margin:8px 0 0;width:auto">{% csrf_token %}<button class="pay-btn sub">Record paid</button></form>
+      {% endif %}
+      <details class="add"><summary><div class="addrow"><i class="ti ti-wallet"></i> {% if p.pay_handle %}Edit{% else %}Add{% endif %} payment method</div></summary>
+        <form method="post" action="{% url 'set_provider_pay' circle.id p.id %}">{% csrf_token %}
+          <label>Pay with</label>
+          <select name="pay_method">
+            <option value="">—</option>
+            <option value="venmo" {% if p.pay_method == 'venmo' %}selected{% endif %}>Venmo</option>
+            <option value="paypal" {% if p.pay_method == 'paypal' %}selected{% endif %}>PayPal</option>
+            <option value="cashapp" {% if p.pay_method == 'cashapp' %}selected{% endif %}>Cash App</option>
+            <option value="zelle" {% if p.pay_method == 'zelle' %}selected{% endif %}>Zelle</option>
+          </select>
+          <label>Their username / handle</label>
+          <input type="text" name="pay_handle" value="{{ p.pay_handle }}" placeholder="@username, email, or $cashtag">
+          <button type="submit">Save</button>
+        </form>
+      </details>
+    </div>
+  {% endfor %}
+  <p class="help" style="margin-top:10px">Tapping Pay opens Venmo, PayPal, or Cash App with the amount filled in — you confirm the payment there. Willow Village keeps the record but never touches the money.</p>
+</div>
+{% endif %}
+
+{% if is_creator %}
+<div class="card">
+  <div class="ct">Monthly budget</div>
+  <form method="post" action="{% url 'set_budget' circle.id %}">{% csrf_token %}
+    <label>Budget ($ / month)</label><input type="text" inputmode="decimal" name="budget" value="{% if budget %}{{ budget }}{% endif %}" placeholder="3200">
+    <button type="submit">Save budget</button>
+  </form>
+</div>
+{% endif %}
+
+<script>
+function payVia(method, handle, inputId, note){
+  var amt=(document.getElementById(inputId).value||'').replace(/[^0-9.]/g,'');
+  var n=encodeURIComponent(note||''), h=encodeURIComponent(handle);
+  var url='';
+  if(method==='venmo') url='https://account.venmo.com/pay?txn=pay&recipients='+encodeURIComponent(handle.replace(/^@/,''))+(amt?('&amount='+amt):'')+'&note='+n;
+  else if(method==='paypal') url='https://paypal.me/'+h+(amt?('/'+amt):'');
+  else if(method==='cashapp') url='https://cash.app/$'+encodeURIComponent(handle.replace(/^\$/,''))+(amt?('/'+amt):'');
+  else if(method==='zelle'){ if(navigator.clipboard) navigator.clipboard.writeText(handle); alert('Zelle is sent from your bank app. Handle copied:\n'+handle); return; }
+  if(url) window.open(url,'_blank');
+}
+</script>
+
+{% include "_circlenav.html" %}
+{% include "_tour.html" %}
+{% endblock %}

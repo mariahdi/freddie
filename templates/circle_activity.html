@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Activity · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Activity</h1></div>
+
+{% if can_filter %}
+<div style="display:flex;gap:8px;margin-bottom:12px">
+  <a href="?" class="chip{% if not following %} sel{% endif %}">Everything</a>
+  <a href="?following=1" class="chip{% if following %} sel{% endif %}">Following only</a>
+</div>
+{% endif %}
+
+<div class="card">
+  {% for e in events %}
+    <div class="item" style="display:flex;gap:11px;align-items:flex-start">
+      <div class="row-ric" style="background:{{ e.bg }};color:{{ e.fg }}"><i class="ti {{ e.icon }}"></i></div>
+      <div><div style="font-size:14px;line-height:1.4"><strong>{{ e.who|shortname }}</strong> {{ e.text }}</div><div class="help">{{ e.when|timesince }} ago</div></div>
+    </div>
+  {% empty %}
+    {% if following %}<p class="muted">Nothing yet from the streams you follow. <a href="{% url 'my_notifications' circle.id %}">Change what you follow</a>.</p>
+    {% else %}<p class="muted">No activity yet — as your family logs tasks, meds, and notes, it'll show up here.</p>{% endif %}
+  {% endfor %}
+</div>
+
+{% include "_circlenav.html" %}
+{% include "_tour.html" %}
+{% endblock %}

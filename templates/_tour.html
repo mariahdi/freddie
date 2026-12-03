@@ -1,0 +1,80 @@
+<button class="tourfab" onclick="habbaTour.open()" aria-label="Take a tour"><i class="ti ti-help"></i></button>
+<div class="tour-catch" id="tour-catch"></div>
+<div class="tour-hole" id="tour-hole"></div>
+<div class="tour-tip" id="tour-tip">
+  <div class="tour-emoji" id="tour-emoji"></div>
+  <h3 id="tour-title"></h3>
+  <p id="tour-body"></p>
+  <div class="tour-dots" id="tour-dots"></div>
+  <div class="tour-actions">
+    <button class="tour-skip" onclick="habbaTour.close()">Skip</button>
+    <button class="tour-next" id="tour-next" onclick="habbaTour.next()">Next</button>
+  </div>
+</div>
+<style>
+.tourfab{position:fixed;right:16px;bottom:74px;width:44px;height:44px;border-radius:50%;background:var(--btn);color:#fff;border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:60;cursor:pointer;padding:0;margin:0;}
+.tourfab i{font-size:22px;}
+.tour-catch{position:fixed;inset:0;z-index:200;display:none;}
+.tour-catch.on{display:block;}
+.tour-hole{position:fixed;z-index:201;border-radius:12px;border:2px solid var(--accent);box-shadow:0 0 0 9999px rgba(18,10,6,.72);pointer-events:none;display:none;transition:top .35s ease,left .35s ease,width .35s ease,height .35s ease;}
+.tour-hole.on{display:block;}
+.tour-tip{position:fixed;z-index:202;background:var(--card);border-radius:16px;padding:18px 18px 16px;max-width:300px;width:calc(100% - 44px);box-shadow:0 10px 34px rgba(0,0,0,.32);display:none;text-align:center;}
+.tour-tip.on{display:block;}
+.tour-tip .tour-emoji{font-size:28px;line-height:1;margin-bottom:6px;}
+.tour-tip h3{font-size:17px;font-weight:600;margin-bottom:5px;}
+.tour-tip p{font-size:14px;color:var(--ts);line-height:1.5;}
+.tour-dots{display:flex;gap:6px;justify-content:center;margin-top:14px;}
+.tour-dots span{width:7px;height:7px;border-radius:50%;background:var(--s1);}
+.tour-dots span.on{background:var(--accent);}
+.tour-actions{display:flex;gap:10px;align-items:center;margin-top:14px;}
+.tour-skip{flex:0 0 auto;width:auto;margin:0;background:transparent;color:var(--muted);border:none;padding:8px;font-size:14px;}
+.tour-next{flex:1;margin:0;}
+</style>
+<script>
+(function(){
+  var steps=[
+    {e:"👋",t:"Welcome to Willow Village",b:"Coordinate care for the people you love — together. Here's a quick tour of getting around."},
+    {sel:".bnav .nb:nth-child(1)",e:"🏠",t:"Home",b:"What needs attention today, your loved ones, and notes from the village."},
+    {sel:".bnav .nb:nth-child(2)",e:"❤️",t:"Care",b:"Tasks, medications, appointments, important dates, and a shared journal."},
+    {sel:".bnav .nb:nth-child(3)",e:"💵",t:"Money",b:"What care costs, tracked together."},
+    {sel:".bnav .nb:nth-child(4)",e:"👥",t:"Team",b:"Invite family, add providers, and schedule check-in calls."},
+    {sel:".bnav .nb:nth-child(5)",e:"⚙️",t:"More",b:"Your care plan, reminders, and settings."},
+    {e:"💛",t:"That's it",b:"Tap “Add” on any list to add something. However today's going is fine."}
+  ];
+  var i=0;
+  function el(id){return document.getElementById(id);}
+  function place(){
+    var s=steps[i], hole=el("tour-hole"), tip=el("tour-tip");
+    var target=s.sel?document.querySelector(s.sel):null;
+    if(target){
+      var r=target.getBoundingClientRect(), pad=6;
+      hole.classList.add("on");
+      hole.style.top=(r.top-pad)+"px";hole.style.left=(r.left-pad)+"px";
+      hole.style.width=(r.width+pad*2)+"px";hole.style.height=(r.height+pad*2)+"px";
+      tip.classList.add("on");tip.style.left="50%";tip.style.transform="translateX(-50%)";
+      if(r.top < window.innerHeight/2){tip.style.top=(r.bottom+14)+"px";tip.style.bottom="auto";}
+      else{tip.style.bottom=(window.innerHeight-r.top+14)+"px";tip.style.top="auto";}
+    }else{
+      hole.classList.remove("on");
+      tip.classList.add("on");tip.style.top="50%";tip.style.bottom="auto";tip.style.left="50%";tip.style.transform="translate(-50%,-50%)";
+    }
+  }
+  function render(){
+    var s=steps[i];
+    el("tour-emoji").textContent=s.e||"";
+    el("tour-title").textContent=s.t||"";
+    el("tour-body").textContent=s.b||"";
+    el("tour-next").textContent=(i===steps.length-1)?"Done":"Next";
+    var d="";for(var k=0;k<steps.length;k++){d+='<span class="'+(k===i?"on":"")+'"></span>';}
+    el("tour-dots").innerHTML=d;
+    place();
+  }
+  window.habbaTour={
+    open:function(){i=0;el("tour-catch").classList.add("on");render();},
+    next:function(){if(i>=steps.length-1){this.close();}else{i++;render();}},
+    close:function(){el("tour-catch").classList.remove("on");el("tour-hole").classList.remove("on");el("tour-tip").classList.remove("on");try{localStorage.setItem("habba_tour_v2","1");}catch(e){}}
+  };
+  window.addEventListener("resize",function(){if(el("tour-catch").classList.contains("on"))place();});
+  try{if(!localStorage.getItem("habba_tour_v2")){setTimeout(function(){window.habbaTour.open();},400);}}catch(e){}
+})();
+</script>

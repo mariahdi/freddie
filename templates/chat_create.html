@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}New chat · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_chats' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← Chat</a>
+</div>
+<div class="tbar"><h1>{% if kind == 'private' %}New private chat{% else %}New group chat{% endif %}</h1>
+  <p>{% if kind == 'private' %}Pick one person to message.{% else %}Name it and add who you want.{% endif %}</p>
+</div>
+
+<div class="card">
+  <form method="post" action="{% url 'chat_create' circle.id %}">{% csrf_token %}
+    <input type="hidden" name="kind" value="{{ kind }}">
+
+    {% if kind == 'group' %}
+    <label>Chat name</label>
+    <input type="text" name="name" placeholder="Weekend visits, Nurses, Siblings…" required>
+    {% endif %}
+
+    <label style="margin-top:12px">{% if kind == 'private' %}Message{% else %}Add people{% endif %}</label>
+    {% for cm in members %}
+    <label class="sub-row" style="cursor:pointer">
+      <span style="display:flex;align-items:center;gap:10px">
+        <span class="av {{ cm.user.full_name|default:cm.user.email|avatarcolor }}">{{ cm.user.full_name|default:cm.user.email|initials }}</span>
+        <span class="sub-l">{{ cm.user.full_name|default:cm.user.email|shortname }}</span>
+      </span>
+      <input type="{% if kind == 'private' %}radio{% else %}checkbox{% endif %}" name="members" value="{{ cm.user_id }}" style="width:auto">
+    </label>
+    {% empty %}
+    <p class="muted">No one else is in this village yet. Invite family from the Family tab first.</p>
+    {% endfor %}
+
+    {% if members %}<button type="submit" style="margin-top:14px">Start chat</button>{% endif %}
+  </form>
+</div>
+{% endblock %}

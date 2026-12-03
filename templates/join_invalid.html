@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Invite not found · Fred's Village{% endblock %}
+{% block body %}
+{% include "_brand.html" %}
+<div class="card">
+  <h1>This invite isn't valid</h1>
+  <p class="sub">It may have already been used or expired. Ask whoever invited you to send a fresh link.</p>
+  <a class="btn ghost" href="{% url 'landing' %}">Go home</a>
+</div>
+{% endblock %}

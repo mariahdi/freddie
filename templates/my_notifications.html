@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Notifications · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_more' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← More</a>
+</div>
+<div class="tbar"><h1>Notifications</h1><p>Choose what you follow — just for you</p></div>
+
+<div class="card">
+  <div class="ct">Phone &amp; lock-screen alerts</div>
+  <p class="help" id="pushdesc" style="margin-bottom:10px">Get a banner on your phone (and lock screen) when there's something new — even when the app is closed.</p>
+  <button type="button" class="btn" id="pushbtn" onclick="pushEnable()">Turn on push notifications</button>
+  <button type="button" class="btn ghost" id="pushtestbtn" onclick="pushTest()" style="display:none;margin-top:8px">Send me a test</button>
+  <div id="pushstatus" class="help" style="margin-top:8px"></div>
+  <details class="add" id="pushconsole" style="display:none;margin-top:10px"><summary><div class="addrow"><i class="ti ti-flask"></i> Preview each type</div></summary>
+    <p class="help" style="margin:8px 0">Fire a sample of each notification to yourself to see how it looks.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button type="button" class="pill" onclick="pushTest('message')">💛 Family message</button>
+      <button type="button" class="pill" onclick="pushTest('dose')">💊 Med dose</button>
+      <button type="button" class="pill" onclick="pushTest('journal')">📓 Journal</button>
+      <button type="button" class="pill" onclick="pushTest('task')">✓ Task done</button>
+      <button type="button" class="pill" onclick="pushTest('reminder')">⏰ Reminder</button>
+    </div>
+  </details>
+  <p class="help" id="pushios" style="margin-top:8px;display:none">📱 On iPhone: first tap the <b>Share</b> icon → <b>Add to Home Screen</b>, then open Willow from that icon and turn this on.</p>
+</div>
+
+<form method="post">{% csrf_token %}
+
+<div class="card">
+  <div class="ct">Keep me in the loop</div>
+  <p class="help" style="margin-bottom:10px">Subscribe to the updates you care about. Followed streams show under <b>Activity</b>, and will also come by email/notification once that's turned on.</p>
+  {% for key, label, desc in subs_all %}
+  <label class="sub-row">
+    <span class="sub-txt"><span class="sub-l">{{ label }}</span><span class="sub-d">{{ desc }}</span></span>
+    <input type="checkbox" name="sub_{{ key }}" value="1" style="width:auto" {% if sub_vals|get_item:key %}checked{% endif %}>
+  </label>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="ct">How I get notified</div>
+  <label class="sub-row" style="cursor:default">
+    <span class="sub-txt"><span class="sub-l">In the app</span><span class="sub-d">The bell &amp; Activity — always on</span></span>
+    <input type="checkbox" checked disabled style="width:auto">
+  </label>
+  <label class="sub-row">
+    <span class="sub-txt"><span class="sub-l">Email</span><span class="sub-d">Digests &amp; the weekly newsletter</span></span>
+    <input type="checkbox" name="ch_email" value="1" style="width:auto" {% if channels.email %}checked{% endif %}>
+  </label>
+  <button type="button" class="btn ghost" onclick="mailPreview()" style="margin-top:6px">Email me a sample newsletter</button>
+  <div id="mailstatus" class="help" style="margin-top:6px"></div>
+  <label class="sub-row">
+    <span class="sub-txt"><span class="sub-l">Text message</span><span class="sub-d">{% if not has_sms_service %}Text service not connected yet{% elif has_phone %}Sent to your number on file{% else %}Add a phone number to your profile first{% endif %}</span></span>
+    <input type="checkbox" name="ch_sms" value="1" style="width:auto" {% if channels.sms %}checked{% endif %} {% if not has_phone or not has_sms_service %}disabled{% endif %}>
+  </label>
+  {% if has_phone and has_sms_service %}
+  <button type="button" class="btn ghost" onclick="textPreview()" style="margin-top:6px">Text me a sample</button>
+  <div id="textstatus" class="help" style="margin-top:6px"></div>
+  {% elif not has_sms_service %}
+  <div class="help" style="margin-top:6px">Connect Twilio in environment variables to enable texts.</div>
+  {% else %}
+  <a class="help" href="{% url 'profile' %}" style="display:inline-block;margin-top:6px">Add your phone number →</a>
+  {% endif %}
+  <div style="border-top:.5px solid var(--b);margin-top:10px;padding-top:12px">
+    <div class="sub-l" style="margin-bottom:4px">Quiet hours</div>
+    <div class="sub-d" style="margin-bottom:8px">No phone buzzes during this window (in-app still updates).</div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="help">From</span><input type="time" name="quiet_from" value="{{ channels.quiet_from }}" style="width:auto">
+      <span class="help">to</span><input type="time" name="quiet_to" value="{{ channels.quiet_to }}" style="width:auto">
+    </div>
+  </div>
+  <p class="help" style="margin-top:10px">Texts are sent for timely reminders (not the weekly digest), and never during quiet hours.</p>
+</div>
+
+<div class="card">
+  <div class="ct">Reminders</div>
+  <p class="help" style="margin-bottom:8px">Nudges to do something — these override the village's default settings.</p>
+  {% for key, label, opts in notifs_all %}
+    <label>{{ label }}</label>
+    <select name="notify_{{ key }}">{% for ov, ol in opts %}<option value="{{ ov }}" {% if notif_vals|get_item:key == ov %}selected{% endif %}>{{ ol }}</option>{% endfor %}</select>
+  {% endfor %}
+</div>
+
+<button type="submit">Save my preferences</button>
+</form>
+
+<script>
+function csrf(){var m=document.cookie.match(/csrftoken=([^;]+)/);return m?m[1]:"";}
+function b64ToU8(s){var p="=".repeat((4-s.length%4)%4);var b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+function pset(t){document.getElementById("pushstatus").textContent=t;}
+function pushSupported(){return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;}
+function pushRefresh(){
+  if(!pushSupported()){
+    document.getElementById("pushbtn").style.display="none";
+    document.getElementById("pushios").style.display="block";
+    pset("");
+    return;
+  }
+  navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(sub){
+    var on=!!sub;
+    document.getElementById("pushbtn").textContent=on?"Turn off on this device":"Turn on push notifications";
+    document.getElementById("pushtestbtn").style.display=on?"block":"none";
+    document.getElementById("pushconsole").style.display=on?"block":"none";
+    pset(on?"On for this device ✓":"");
+  });
+}
+function pushEnable(){
+  if(!pushSupported()){ document.getElementById("pushios").style.display="block"; return; }
+  navigator.serviceWorker.ready.then(function(reg){
+    return reg.pushManager.getSubscription().then(function(existing){
+      if(existing){ // toggle off
+        var ep=existing.endpoint;
+        return existing.unsubscribe().then(function(){
+          return fetch("{% url 'push_unsubscribe' %}",{method:"POST",headers:{"X-CSRFToken":csrf(),"Content-Type":"application/json"},body:JSON.stringify({endpoint:ep})});
+        }).then(pushRefresh);
+      }
+      return Notification.requestPermission().then(function(perm){
+        if(perm!=="granted"){ pset("Not allowed — turn on notifications for Willow in your phone settings."); return; }
+        return fetch("{% url 'push_key' %}").then(function(r){return r.json();}).then(function(d){
+          return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(d.key)});
+        }).then(function(sub){
+          return fetch("{% url 'push_subscribe' %}",{method:"POST",headers:{"X-CSRFToken":csrf(),"Content-Type":"application/json"},body:JSON.stringify(sub)});
+        }).then(pushRefresh);
+      });
+    });
+  }).catch(function(e){ pset("Couldn't turn on push here."); });
+}
+function pushTest(kind){
+  pset("Sending…");
+  var body="kind="+encodeURIComponent(kind||"test");
+  fetch("{% url 'push_test' %}",{method:"POST",headers:{"X-CSRFToken":csrf(),"Content-Type":"application/x-www-form-urlencoded"},body:body}).then(function(r){return r.json();}).then(function(d){
+    if(d.sent>0) pset("Sent to "+d.sent+" device"+(d.sent>1?"s":"")+" — check your notifications 🔔");
+    else pset("Couldn't send — make sure push is turned on here first (and on iPhone, open Willow from your Home Screen icon).");
+  }).catch(function(){pset("Couldn't send the test.");});
+}
+function mailPreview(){
+  var s=document.getElementById("mailstatus"); s.textContent="Sending…";
+  fetch("{% url 'newsletter_preview' circle.id %}",{method:"POST",headers:{"X-CSRFToken":csrf()}}).then(function(r){return r.json();}).then(function(d){
+    s.textContent = d.ok ? ("Sent to "+d.email+" — check your inbox 📬") : (d.reason || "Couldn't send.");
+  }).catch(function(){document.getElementById("mailstatus").textContent="Couldn't send.";});
+}
+function textPreview(){
+  var s=document.getElementById("textstatus"); s.textContent="Sending…";
+  fetch("{% url 'sms_preview' circle.id %}",{method:"POST",headers:{"X-CSRFToken":csrf()}}).then(function(r){return r.json();}).then(function(d){
+    s.textContent = d.ok ? ("Sent to "+d.phone+" — check your phone 📱") : (d.reason || "Couldn't send.");
+  }).catch(function(){document.getElementById("textstatus").textContent="Couldn't send.";});
+}
+pushRefresh();
+</script>
+{% endblock %}

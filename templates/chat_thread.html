@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}{{ title }} · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_chats' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← Chat</a>
+  {% if can_leave %}
+  <details class="chatnew">
+    <summary aria-label="Options"><i class="ti ti-dots"></i></summary>
+    <div class="chatnew-menu">
+      <form method="post" action="{% url 'chat_leave' circle.id chat.id %}" style="margin:0">{% csrf_token %}
+        <button type="submit" name="action" value="archive" class="linkout" style="width:100%;text-align:left;border:none">Archive</button>
+        <button type="submit" name="action" value="leave" class="linkout" style="width:100%;text-align:left;border:none;color:var(--tdr)" onclick="return confirm('Leave this chat?')">Leave chat</button>
+      </form>
+    </div>
+  </details>
+  {% endif %}
+</div>
+<div class="tbar" style="padding-bottom:6px"><h1 style="font-size:22px">{{ title }}</h1>
+  {% if chat.kind != 'private' %}<p>{% if chat.kind == 'village' %}Everyone in {{ circle.name }}{% else %}{% for u in member_users %}{{ u.full_name|default:u.email|shortname }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p>{% endif %}
+</div>
+
+<div class="chatmsgs" id="chatmsgs">
+  {% for msg in chat_messages %}
+  <div class="msg {% if msg.sender_id == request.user.pk %}mine{% else %}theirs{% endif %}">
+    {% if msg.sender_id != request.user.pk %}<div class="msg-who">{{ msg.sender.full_name|default:msg.sender.email|shortname }}</div>{% endif %}
+    <div class="msg-b">{{ msg.body|linebreaksbr }}</div>
+    <div class="msg-t">{{ msg.created_at|date:"g:i A" }}</div>
+  </div>
+  {% empty %}
+  <p class="muted" style="text-align:center;padding:30px 0">No messages yet — say hello 👋</p>
+  {% endfor %}
+</div>
+
+<form method="post" class="chatcompose" onsubmit="return chatSend(this)">{% csrf_token %}
+  <textarea name="body" id="chatbody" rows="1" placeholder="Message…" required></textarea>
+  <button type="submit" aria-label="Send"><i class="ti ti-send"></i></button>
+</form>
+
+<script>
+(function(){var b=document.getElementById('chatmsgs'); if(b) b.scrollTop=b.scrollHeight;
+  var t=document.getElementById('chatbody');
+  if(t) t.addEventListener('input',function(){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px';});
+})();
+function chatSend(f){ if(!f.body.value.trim()) return false; return true; }
+</script>
+{% endblock %}

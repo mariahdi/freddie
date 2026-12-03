@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Questions & answers · Willow Village{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'landing' %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← Back</a>
+  {% include "_brand.html" %}
+</div>
+<div class="tbar"><h1>Questions &amp; answers</h1><p>Everything you might wonder about, in plain words.</p></div>
+
+<input type="search" id="faqq" placeholder="Search — try &quot;text me&quot; or &quot;appointment&quot;" oninput="faqFilter(this.value)"
+       style="width:100%;padding:13px 14px;font-size:16px;margin-bottom:14px" autocomplete="off">
+<div id="faqempty" class="help" style="display:none;margin:-6px 0 14px">No matches — try a different word, or scroll the sections below.</div>
+
+{% comment %} Each group = a section header + its Q&A accordions. {% endcomment %}
+<div class="faq-group">
+  <div class="sh">Getting started</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>How do I make an account?</summary><div class="faq-a">Tap the invite link a family member texted you, choose a password, and you're in — you'll land right in the village. One link, that's it.</div></details>
+    <details class="faq-item"><summary>I forgot my password.</summary><div class="faq-a">On the log-in page, tap <b>“Forgot your password?”</b> and enter your email. We'll send you a link to set a new one (it works for a few days).</div></details>
+    <details class="faq-item"><summary>How do I add my phone number, and why?</summary><div class="faq-a">Go to <b>Settings → My profile</b> and add your cell number. It lets the family <b>FaceTime</b> you right from the app, and it's how you can get <b>text reminders</b> if you turn those on.</div></details>
+  </div>
+</div>
+
+<div class="faq-group">
+  <div class="sh">The calendar</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>How do I add an appointment or activity?</summary><div class="faq-a">Open the <b>Calendar</b> and tap the <b>＋</b>. Pick an appointment, an activity, a birthday, or a family visit, fill in the details, and save. Switch between Month, Week, and Day up top.</div></details>
+    <details class="faq-item"><summary>What is “How days went” on the calendar?</summary><div class="faq-a">Tap <b>“How days went”</b> and each day shows a color for how she felt, plus little dots for pain, appetite, and whether meds were on time. It fills in on its own from the journal and med tracker — a quick way to see how her week went.</div></details>
+  </div>
+</div>
+
+<div class="faq-group">
+  <div class="sh">Medications</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>How do I write down that she took a dose?</summary><div class="faq-a">Open <b>Meds</b> and tap <b>“Log dose”</b> when she takes one. That's what lets the calendar show whether doses were on time — and keeps anyone from double-dosing.</div></details>
+    <details class="faq-item"><summary>How do I add a medication?</summary><div class="faq-a">On the Meds tab, add the medication and its times. The times use a little scrolling clock, and you can add as many a day as she needs.</div></details>
+  </div>
+</div>
+
+<div class="faq-group">
+  <div class="sh">The journal</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>How does the journal work? Do I have to rate her mood?</summary><div class="faq-a">Tap <b>New entry</b>, pick who it's about, and jot a few words about the day. Rating her mood is <b>optional</b> — some days you're just leaving a note, and that's perfectly fine.</div></details>
+  </div>
+</div>
+
+<div class="faq-group">
+  <div class="sh">Helping Hands</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>What is Helping Hands?</summary><div class="faq-a">It's where anyone can ask for a hand — a ride, a pickup, an errand, some company — and anyone can sign up to help. Like a shared list of small favors.</div></details>
+    <details class="faq-item"><summary>How do I ask for a hand?</summary><div class="faq-a">Open <b>Helping Hands</b>, tap into <b>“I need a hand with…”</b>, type it in plain words (like “help picking up Grandma for church”), pick how many people you need, and tap <b>Ask</b>. No date needed.</div></details>
+    <details class="faq-item"><summary>How do I volunteer for one?</summary><div class="faq-a">When someone posts a request, tap <b>“I'll go.”</b> They get a little “someone's in!”, and it ticks off once it's handled.</div></details>
+  </div>
+</div>
+
+<div class="faq-group">
+  <div class="sh">Messages</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>How do I message the family?</summary><div class="faq-a">Open <b>Messages</b>. There's a Village-Wide thread everyone's in. To talk to one person or a smaller group, tap <b>“New message”</b> and start a group or private chat — name it, and leave it whenever you like.</div></details>
+  </div>
+</div>
+
+<div class="faq-group">
+  <div class="sh">Notifications</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>How do I choose what I'm told about?</summary><div class="faq-a">Go to <b>Settings → Notifications</b> and follow what you care about — her meds, journal notes, messages — and turn the rest off.</div></details>
+    <details class="faq-item"><summary>How do I get texts, emails, or phone alerts?</summary><div class="faq-a">On that same Notifications page, flip on <b>Email</b> or <b>Text</b> (add your phone number first for texts), and tap <b>“Turn on push notifications”</b> for alerts on your phone. There are “send me a sample” buttons to test each one.</div></details>
+    <details class="faq-item"><summary>What are quiet hours?</summary><div class="faq-a">A window — say overnight — when your phone won't buzz. Texts and push pause during it; the in-app bell still updates quietly.</div></details>
+    <details class="faq-item"><summary>Notifications aren't showing up on my iPhone.</summary><div class="faq-a">On iPhone, add Willow Village to your Home Screen first (Share → <b>Add to Home Screen</b>), open it from that icon, then turn on push. Apple only allows alerts once it's added that way.</div></details>
+  </div>
+</div>
+
+<div class="faq-group">
+  <div class="sh">Family &amp; roles</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>How do I invite family?</summary><div class="faq-a">Go to <b>Settings → Family</b> and share the invite link — text it, AirDrop it, however. Everyone uses the same link.</div></details>
+    <details class="faq-item"><summary>What do the roles mean?</summary><div class="faq-a"><b>Organizer</b> runs things (money, members). <b>Caregiver</b> is hands-on with tasks, meds, and the calendar. <b>Loved one</b> gets a simple screen to stay in the loop and send love. An organizer sets each person's role on the Family page.</div></details>
+    <details class="faq-item"><summary>Can Grandma manage her own care?</summary><div class="faq-a">Yes — when she's ready, she taps <b>“I'm ready to help manage my care”</b> on her screen, and an organizer approves it. The app grows with her.</div></details>
+  </div>
+</div>
+
+<div class="faq-group">
+  <div class="sh">Money</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>How does paying work?</summary><div class="faq-a">Willow Village doesn't move money. It keeps costs in one place, and when you pay a caregiver or pay someone back, it hands you off to Venmo, PayPal, or whatever they use.</div></details>
+  </div>
+</div>
+
+<div class="faq-group">
+  <div class="sh">Privacy</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>Who can see our information?</summary><div class="faq-a">Only members of your village. Everything is walled off per family at the database level — other families can't see your circle, and you can't see theirs.</div></details>
+  </div>
+</div>
+
+<div class="faq-group">
+  <div class="sh">Ideas &amp; feedback</div>
+  <div class="card faq-card">
+    <details class="faq-item"><summary>How do I suggest an idea?</summary><div class="faq-a">Open the <b>Suggestion board</b>, add your idea (signed or anonymous), and tap the <b>heart</b> on any idea you love. The most-loved ones rise to the top.</div></details>
+  </div>
+</div>
+
+<script>
+function faqFilter(q){
+  q=(q||"").trim().toLowerCase();
+  var anyAll=false;
+  document.querySelectorAll('.faq-group').forEach(function(g){
+    var any=false;
+    g.querySelectorAll('.faq-item').forEach(function(it){
+      var hit = !q || it.textContent.toLowerCase().indexOf(q)!==-1;
+      it.style.display = hit ? '' : 'none';
+      if(hit){ any=true; if(q) it.open=true; }
+      else it.open=false;
+    });
+    g.style.display = any ? '' : 'none';
+    anyAll = anyAll || any;
+  });
+  document.getElementById('faqempty').style.display = anyAll ? 'none' : '';
+}
+</script>
+{% endblock %}

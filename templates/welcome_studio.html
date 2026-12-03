@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Welcome email pictures{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'dashboard' %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← Back</a>
+</div>
+<div class="tbar"><h1>Welcome email pictures</h1></div>
+<p class="help" style="margin:-6px 0 14px">Add app snapshots so new family members can see the app before they even open it. Take a screenshot on your phone, upload it, and <b>drag across it to trim out anything you don't want</b> (like a notification banner). These show up inside the welcome email everyone gets when they join.</p>
+
+<a class="btn" href="{% url 'welcome_preview' %}" target="_blank" rel="noopener" style="margin-bottom:14px"><i class="ti ti-eye"></i> Preview the welcome email</a>
+
+{% if request.GET.tested == '1' %}<div class="card" style="background:var(--accent-soft);border-color:transparent"><div style="font-size:13.5px;color:var(--accent)">Test sent to your inbox 📬</div></div>
+{% elif request.GET.tested == '0' %}<div class="card" style="background:var(--bd);border-color:#f0c4c4"><div style="font-size:13px;color:var(--tdr)">Couldn't send — email needs a Resend key set, and you need a family village with an email on file.</div></div>{% endif %}
+{% if request.GET.sent %}<div class="card" style="background:var(--accent-soft);border-color:transparent"><div style="font-size:13.5px;color:var(--accent)">Sent to {{ request.GET.sent }} family member{{ request.GET.sent|pluralize }} 💛</div></div>{% endif %}
+
+<div class="card">
+  <div class="ct">Send it</div>
+  <p class="help" style="margin:-2px 0 10px">New members of the Harris/ Orr family get this <b>automatically</b> when they sign up. You can also send it now:</p>
+  <form method="post" action="{% url 'welcome_test' %}" style="margin:0 0 8px">{% csrf_token %}<button type="submit" class="btn ghost" style="width:auto"><i class="ti ti-mail-fast"></i> Send a test to myself</button></form>
+  <form method="post" action="{% url 'welcome_send_all' %}" onsubmit="return confirm('Send the welcome email to everyone in your family village right now?')" style="margin:0">{% csrf_token %}<button type="submit"><i class="ti ti-send"></i> Send to everyone in my family</button></form>
+</div>
+
+{% for s in shots %}
+<div class="card">
+  <div class="ct">{{ s.label }}</div>
+  <p class="help" style="margin:-4px 0 8px">{{ s.help }}</p>
+  <form method="post" action="{% url 'set_welcome_image' %}">{% csrf_token %}
+    <input type="hidden" name="slot" value="{{ s.key }}">
+    <input type="file" accept="image/*" onchange="wvPick(this,'{{ s.key }}')">
+
+    <div class="cropstage" id="stage-{{ s.key }}" style="display:none;margin-top:10px">
+      <p class="help" style="margin:0 0 6px">Drag across the picture to keep just that part, or use the whole thing.</p>
+      <div id="wrap-{{ s.key }}" style="position:relative;touch-action:none;user-select:none;max-width:320px;cursor:crosshair">
+        <img id="cimg-{{ s.key }}" alt="" style="width:100%;display:block;border-radius:10px;border:1px solid var(--bd)">
+        <div id="csel-{{ s.key }}" style="display:none;position:absolute;border:2px solid var(--accent);background:rgba(104,120,90,.18);box-sizing:border-box"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="button" class="pill" onclick="wvApply('{{ s.key }}')">Use selection</button>
+        <button type="button" class="pill" onclick="wvWhole('{{ s.key }}')">Use whole image</button>
+      </div>
+    </div>
+
+    <input type="hidden" name="image" id="img-{{ s.key }}">
+    <div class="help" style="margin-top:10px">Preview:</div>
+    <img id="prev-{{ s.key }}" src="{% if s.image %}{{ s.image }}{% endif %}" alt="" style="{% if not s.image %}display:none;{% endif %}max-width:220px;border-radius:10px;margin-top:4px;border:1px solid var(--bd)">
+    {% if s.image %}<label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" name="remove_img" value="1" style="width:auto"> Remove this picture</label>{% endif %}
+    <button type="submit" style="margin-top:10px">Save</button>
+  </form>
+</div>
+{% endfor %}
+
+<script>
+var wvImg = {}, wvSel = {};
+
+function wvPick(input, key){
+  var f = input.files && input.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(e){
+    var im = new Image();
+    im.onload = function(){
+      wvImg[key] = im; wvSel[key] = null;
+      document.getElementById('cimg-'+key).src = im.src;
+      document.getElementById('csel-'+key).style.display = 'none';
+      document.getElementById('stage-'+key).style.display = 'block';
+      wvBind(key);
+      wvWhole(key, true);   // default: whole image, so Save works even without cropping
+    };
+    im.src = e.target.result;
+  };
+  r.readAsDataURL(f);
+}
+
+function wvBind(key){
+  var wrap = document.getElementById('wrap-'+key);
+  if(wrap._bound) return; wrap._bound = true;
+  var sel = document.getElementById('csel-'+key);
+  var startX = 0, startY = 0, dragging = false;
+  function at(ev){
+    var b = wrap.getBoundingClientRect();
+    var cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - b.left;
+    var cy = (ev.touches ? ev.touches[0].clientY : ev.clientY) - b.top;
+    return { x: Math.max(0, Math.min(b.width, cx)), y: Math.max(0, Math.min(b.height, cy)) };
+  }
+  wrap.addEventListener('pointerdown', function(ev){
+    dragging = true; var p = at(ev); startX = p.x; startY = p.y;
+    sel.style.display = 'block'; sel.style.left = startX+'px'; sel.style.top = startY+'px';
+    sel.style.width = '0px'; sel.style.height = '0px';
+    if(wrap.setPointerCapture){ try{ wrap.setPointerCapture(ev.pointerId); }catch(e){} }
+  });
+  wrap.addEventListener('pointermove', function(ev){
+    if(!dragging) return; var p = at(ev);
+    var x = Math.min(startX, p.x), y = Math.min(startY, p.y);
+    var w = Math.abs(p.x - startX), h = Math.abs(p.y - startY);
+    sel.style.left = x+'px'; sel.style.top = y+'px'; sel.style.width = w+'px'; sel.style.height = h+'px';
+    wvSel[key] = { x: x, y: y, w: w, h: h, dw: wrap.clientWidth };
+  });
+  wrap.addEventListener('pointerup', function(){ dragging = false; });
+  wrap.addEventListener('pointercancel', function(){ dragging = false; });
+}
+
+function wvRender(im, sx, sy, sw, sh){
+  var max = 900, scale = sw > max ? max/sw : 1;
+  var cw = Math.max(1, Math.round(sw*scale)), ch = Math.max(1, Math.round(sh*scale));
+  var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  cv.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, cw, ch);
+  return cv.toDataURL('image/jpeg', 0.82);
+}
+function wvSet(key, data){
+  document.getElementById('img-'+key).value = data;
+  var p = document.getElementById('prev-'+key); p.src = data; p.style.display = 'block';
+}
+function wvWhole(key, keepStage){
+  var im = wvImg[key]; if(!im) return;
+  wvSet(key, wvRender(im, 0, 0, im.naturalWidth, im.naturalHeight));
+  if(!keepStage){ document.getElementById('stage-'+key).style.display = 'none'; }
+}
+function wvApply(key){
+  var im = wvImg[key], s = wvSel[key]; if(!im) return;
+  if(!s || s.w < 8 || s.h < 8){ wvWhole(key); return; }
+  var ratio = im.naturalWidth / s.dw;
+  wvSet(key, wvRender(im, s.x*ratio, s.y*ratio, s.w*ratio, s.h*ratio));
+  document.getElementById('stage-'+key).style.display = 'none';
+}
+</script>
+{% endblock %}

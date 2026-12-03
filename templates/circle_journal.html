@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Journal · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Journal</h1></div>
+
+{% if week.count %}
+<div class="card" style="background:var(--accent-soft);border-color:transparent">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><i class="ti ti-sparkles" style="color:var(--accent)"></i><div class="ct" style="margin:0;color:var(--accent)">This week</div></div>
+  {% if week.summary %}<div style="font-size:15px;line-height:1.55;margin-bottom:10px">{{ week.summary }}</div>{% endif %}
+  <div style="font-size:13.5px;color:var(--tp)">{{ week.count }} entr{{ week.count|pluralize:"y,ies" }}{% if week.hard_days %} · {{ week.hard_days }} hard day{{ week.hard_days|pluralize }}{% endif %}</div>
+  {% if week.top_tags %}<div class="jsym" style="margin-top:8px">{% for t in week.top_tags %}<span class="jsymtag">{{ t.label }}{% if t.n > 1 %} ×{{ t.n }}{% endif %}</span>{% endfor %}</div>{% endif %}
+  {% for f in week.flags %}
+  <div style="margin-top:8px;display:flex;gap:8px;align-items:flex-start">
+    <i class="ti ti-info-circle" style="color:var(--accent);flex-shrink:0;margin-top:2px"></i><div style="font-size:13.5px;color:var(--tp)">{{ f }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if recipients and can_edit_care %}
+<details class="card add" open style="padding:16px 16px 6px">
+  <summary><div class="addrow"><i class="ti ti-pencil"></i> New entry</div></summary>
+  <form method="post" action="{% url 'add_journal' circle.id %}">{% csrf_token %}
+    <label>For</label>
+    <select name="care_recipient" required>{% for r in recipients %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+
+    <label>How was his day? <span class="muted" style="font-weight:400">— optional</span></label>
+    <select name="mood"><option value="">Skip / not sure</option>{% for value, label in moods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+
+    <label>Notes</label>
+    <textarea name="body" rows="4" class="hand" placeholder="How did Fred seem? Eating, moving, sleeping, energy, mood — whatever you noticed." required></textarea>
+
+    <details class="add" open><summary><div class="addrow"><i class="ti ti-dog"></i> Recovery check</div></summary>
+      <label>Walk today</label>
+      <input type="number" name="walk_minutes" min="0" max="120" placeholder="minutes (e.g. 10)">
+      <label>Incision looks clean and dry</label>
+      <select name="incision_ok">
+        <option value="">—</option>
+        <option value="yes">Yes, looks good</option>
+        <option value="no">No, something looks off</option>
+      </select>
+      <label>Wearing cone</label>
+      <select name="cone_on">
+        <option value="">—</option>
+        <option value="yes">Yes</option>
+        <option value="no">No</option>
+      </select>
+      <label>Appetite</label><select name="appetite"><option value="">—</option><option>Good</option><option>Okay</option><option>Poor</option></select>
+    </details>
+
+    <label>Add a photo (optional)</label>
+    <input type="file" accept="image/*" onchange="habbaPhoto(this)">
+    <input type="hidden" name="photo" id="photofield">
+    <img id="photoprev" alt="" style="display:none;max-width:100%;border-radius:12px;margin-top:8px">
+
+    <button type="submit">Save entry</button>
+  </form>
+</details>
+{% elif not recipients and can_edit_care %}
+<div class="card"><p class="muted">Add a loved one on the Care plan tab first, then you can start a journal.</p></div>
+{% endif %}
+
+{% for j in journal %}
+<div class="card">
+  <div class="jmeta"><span class="jdate">{{ j.entry_date|date:"M j" }} · {{ j.author.full_name|default:j.author.email|shortname }}</span>{% if j.mood %}<span class="jmood {{ j.mood }}">{{ j.get_mood_display }}</span>{% endif %}</div>
+  <div class="jperson">{{ j.care_recipient.name|shortname }}</div>
+  <div class="jtext">{{ j.body }}</div>
+  {% if j.photo %}<img src="{{ j.photo }}" alt="" style="max-width:100%;border-radius:12px;margin-top:10px">{% endif %}
+  {% if j.insights.tags %}<div class="jsym">{% for tag in j.insights.tags %}<span class="jsymtag">{{ tag.label }}</span>{% endfor %}</div>{% endif %}
+  {% if j.walk_minutes is not None or j.incision_ok is not None or j.cone_on is not None or j.observations.appetite %}
+  <div class="jsym">
+    {% if j.walk_minutes is not None %}<span class="jsymtag">🦮 {{ j.walk_minutes }}m walk</span>{% endif %}
+    {% if j.incision_ok == True %}<span class="jsymtag">✓ Incision ok</span>{% endif %}
+    {% if j.incision_ok == False %}<span class="jsymtag" style="color:var(--warn)">⚠ Incision check</span>{% endif %}
+    {% if j.cone_on == True %}<span class="jsymtag">🔵 Cone on</span>{% endif %}
+    {% if j.cone_on == False %}<span class="jsymtag">No cone</span>{% endif %}
+    {% if j.observations.appetite %}<span class="jsymtag">Appetite: {{ j.observations.appetite }}</span>{% endif %}
+  </div>
+  {% endif %}
+  {% if j.insights.summary %}<div style="margin-top:10px;font-size:14.5px;color:var(--tm);font-style:italic">{{ j.insights.summary }}</div>{% endif %}
+  {% for f in j.insights.flags %}
+  <div style="margin-top:8px;display:flex;gap:8px;align-items:flex-start;background:var(--accent-soft);border-radius:10px;padding:9px 11px">
+    <i class="ti ti-info-circle" style="color:var(--accent);flex-shrink:0;margin-top:1px"></i><div style="font-size:13.5px;color:var(--tp)">{{ f }}</div>
+  </div>
+  {% endfor %}
+  {% if j.author_id == request.user.pk %}
+  <details class="add" style="margin-top:10px"><summary><span class="muted" style="font-size:12.5px">Edit</span></summary>
+    <form method="post" action="{% url 'edit_journal' circle.id j.id %}">{% csrf_token %}
+      <label>How was their day? <span class="muted" style="font-weight:400">(optional)</span></label><select name="mood"><option value="">Skip / not sure</option>{% for value, label in moods %}<option value="{{ value }}"{% if j.mood == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <label>Notes</label><textarea name="body" rows="3" class="hand" required>{{ j.body }}</textarea>
+      <div style="display:flex;gap:8px"><button type="submit">Save</button><button type="submit" name="delete" value="1" class="btn ghost" style="width:auto" onclick="return confirm('Delete this entry?')">Delete</button></div>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% empty %}
+{% if recipients %}<div class="card"><p class="muted">No entries yet. However today went is fine to write down.</p></div>{% endif %}
+{% endfor %}
+
+<script>
+function habbaPhoto(input){
+  var f=input.files&&input.files[0]; if(!f) return;
+  var img=new Image(), url=URL.createObjectURL(f);
+  img.onload=function(){
+    var max=1200,w=img.width,h=img.height;
+    if(w>max||h>max){ if(w>h){h=Math.round(h*max/w);w=max;} else {w=Math.round(w*max/h);h=max;} }
+    var cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+    cv.getContext("2d").drawImage(img,0,0,w,h);
+    var data=cv.toDataURL("image/jpeg",0.8);
+    document.getElementById("photofield").value=data;
+    var p=document.getElementById("photoprev"); p.src=data; p.style.display="block";
+    URL.revokeObjectURL(url);
+  };
+  img.src=url;
+}
+</script>
+
+{% include "_circlenav.html" %}
+{% include "_tour.html" %}
+{% endblock %}

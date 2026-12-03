@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Create your account · Fred's Village{% endblock %}
+{% block body %}
+{% include "_brand.html" %}
+<div class="card">
+  <h1>Create your account</h1>
+  <p class="sub">However today went, we'll help you keep track.</p>
+  {% if form.errors %}
+    <div class="errors">
+      {% for field in form %}{% for e in field.errors %}{{ field.label }}: {{ e }}<br>{% endfor %}{% endfor %}
+      {% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}
+    </div>
+  {% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.GET.next }}">
+    <label for="id_email">Email</label>{{ form.email }}
+    <label for="id_full_name">Full name</label>{{ form.full_name }}
+    <label for="id_phone">Phone (optional — lets family FaceTime you)</label>{{ form.phone }}
+    <label for="id_password1">Password</label>{{ form.password1 }}
+    <label for="id_password2">Confirm password</label>{{ form.password2 }}
+    <button type="submit">Create account</button>
+  </form>
+  <p class="muted" style="margin-top:14px">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+</div>
+{% endblock %}

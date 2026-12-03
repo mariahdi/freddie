@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Reimbursements · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Pay me back</h1><p>Reimbursement requests for the village</p></div>
+
+<div class="card" style="background:var(--accent-soft);border-color:transparent">
+  <div class="help" style="color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:12px">Owed right now</div>
+  <div style="font-size:30px;font-weight:800;font-family:'Fraunces',serif;margin-top:2px">${{ open_total|floatformat:2 }}</div>
+  <p class="help" style="margin-top:6px">Willow doesn't move money — settling opens Venmo, PayPal, or Cash App so you pay them directly, then marks it done.</p>
+</div>
+
+<div class="sh">Open requests</div>
+<div class="card">
+  {% for r in open_reimbs %}
+  <div class="rmb" id="rmb-{{ r.id }}">
+    <div class="rmb-top">
+      <div class="av avlg {{ r.requester.full_name|default:r.requester.email|avatarcolor }}">{{ r.requester.full_name|default:r.requester.email|initials }}</div>
+      <div style="flex:1">
+        <div class="rmb-name">{{ r.requester.full_name|default:r.requester.email|shortname }}</div>
+        <div class="help">{% if r.note %}{{ r.note }} · {% endif %}{{ r.created_at|date:"M j" }}{% if r.pay_handle %} · {{ r.pay_method|capfirst }} {{ r.pay_handle }}{% endif %}</div>
+      </div>
+      <div class="rmb-amt">${{ r.amount|floatformat:2 }}</div>
+    </div>
+    <div class="rmb-actions">
+      {% if can_settle and r.pay_handle %}
+      <button type="button" class="pay-btn" onclick="payBack('{{ r.pay_method }}','{{ r.pay_handle|escapejs }}','{{ r.amount|floatformat:2 }}','Reimbursement — {{ circle.name|escapejs }}')">Pay {{ r.requester.full_name|default:r.requester.email|shortname }}</button>
+      {% endif %}
+      {% if can_settle %}
+      <form method="post" action="{% url 'settle_reimbursement' circle.id r.id %}" style="margin:0;width:auto">{% csrf_token %}<input type="hidden" name="action" value="settle"><button class="pay-btn sub">Mark paid</button></form>
+      {% endif %}
+      {% if r.requester_id == request.user.pk or can_settle %}
+      <form method="post" action="{% url 'settle_reimbursement' circle.id r.id %}" style="margin:0;width:auto">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="linkout" style="font-size:13px" onclick="return confirm('Remove this request?')">Remove</button></form>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}<p class="muted">No open requests. Everyone's square. 🎉</p>{% endfor %}
+</div>
+
+<div class="sh">Request a reimbursement</div>
+<div class="card">
+  <p class="help" style="margin-bottom:10px">Paid for something for {{ circle.name }}? Ask to be paid back.</p>
+  <form method="post" action="{% url 'add_reimbursement' circle.id %}">{% csrf_token %}
+    <label>Amount ($)</label><input type="text" inputmode="decimal" name="amount" placeholder="40.00" required>
+    <label>What was it for?</label><input type="text" name="note" placeholder="Groceries & prescriptions">
+    <label>Pay me back with (optional)</label>
+    <select name="pay_method"><option value="">—</option>{% for value, label in pay_methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+    <label>My username / handle</label><input type="text" name="pay_handle" placeholder="@username, email, or $cashtag">
+    <button type="submit">Send request</button>
+  </form>
+</div>
+
+{% if settled_reimbs %}
+<div class="sh">Recently settled</div>
+<div class="card">
+  {% for r in settled_reimbs %}
+  <div class="fi">
+    <div><div class="fn">{{ r.requester.full_name|default:r.requester.email|shortname }} · ${{ r.amount|floatformat:2 }}</div><div class="fsb">{% if r.note %}{{ r.note }} · {% endif %}paid{% if r.settled_by %} by {{ r.settled_by.full_name|default:r.settled_by.email|shortname }}{% endif %}{% if r.settled_at %} · {{ r.settled_at|date:"M j" }}{% endif %}</div></div>
+    <span class="pay-btn sub">✓ Paid</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<script>
+function payBack(method, handle, amt, note){
+  var n=encodeURIComponent(note||''), h=encodeURIComponent(handle||''), url='';
+  if(method==='venmo') url='https://account.venmo.com/pay?txn=pay&recipients='+encodeURIComponent(handle.replace(/^@/,''))+(amt?('&amount='+amt):'')+'&note='+n;
+  else if(method==='paypal') url='https://paypal.me/'+h+(amt?('/'+amt):'');
+  else if(method==='cashapp') url='https://cash.app/$'+encodeURIComponent(handle.replace(/^\$/,''))+(amt?('/'+amt):'');
+  else if(method==='zelle'){ if(navigator.clipboard) navigator.clipboard.writeText(handle); alert('Zelle is sent from your bank app. Handle copied:\n'+handle); return; }
+  if(url) window.open(url,'_blank');
+}
+</script>
+
+{% include "_circlenav.html" %}
+{% endblock %}

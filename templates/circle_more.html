@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="linkout">Log out</button></form>
+</div>
+<div class="tbar"><h1>Settings</h1><p>{{ circle.name }}</p></div>
+
+<div class="card">
+  <div class="ct">Your village</div>
+  <a class="row-r" href="{% url 'circle_team' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-users"></i></div><div><div class="row-rn">Family &amp; invites</div><div class="row-rs">{{ member_count }} in this village</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+  <a class="row-r" href="{% url 'circle_chats' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-message-circle"></i></div><div><div class="row-rn">Messages</div><div class="row-rs">Group &amp; private chats</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+  <a class="row-r" href="{% url 'circle_activity' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-history"></i></div><div><div class="row-rn">Activity</div><div class="row-rs">Who did what, and when</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+  {% if suggestions_on %}<a class="row-r" href="{% url 'circle_suggestions' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-bulb"></i></div><div><div class="row-rn">Suggestion board</div><div class="row-rs">See ideas &amp; add your own</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>{% endif %}
+  {% if is_creator %}
+  <details class="add"><summary><div class="addrow"><i class="ti ti-edit"></i> Rename village</div></summary>
+    <form method="post" action="{% url 'rename_village' circle.id %}">{% csrf_token %}
+      <label>Village name</label><input type="text" name="name" value="{{ circle.name }}" required>
+      <button type="submit">Save</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="ct">You</div>
+  <a class="row-r" href="{% url 'profile' %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-user"></i></div><div><div class="row-rn">My profile</div><div class="row-rs">Your name &amp; phone number</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+  <a class="row-r" href="{% url 'my_notifications' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-bell"></i></div><div><div class="row-rn">Notifications</div><div class="row-rs">Choose what you follow — reminders &amp; subscriptions</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+  <a class="row-r" href="#" onclick="habbaTheme();return false;"><div class="row-ri"><div class="row-ric"><i class="ti ti-moon"></i></div><div><div class="row-rn">Dark mode</div><div class="row-rs">Toggle light / dark</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+</div>
+
+{% if can_edit_care or can_manage_money %}
+<div class="card">
+  <div class="ct">Care &amp; money</div>
+  {% if can_edit_care %}<a class="row-r" href="{% url 'care_setup' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-clipboard-list"></i></div><div><div class="row-rn">{% if plan %}Update care plan{% else %}Set up care plan{% endif %}</div><div class="row-rs">Questionnaire + reminder settings</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>{% endif %}
+  {% if can_manage_money %}<a class="row-r" href="{% url 'circle_money' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-wallet"></i></div><div><div class="row-rn">Budget &amp; spending</div><div class="row-rs">Track costs and set a budget</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>{% endif %}
+  {% if can_edit_care or can_manage_money %}<a class="row-r" href="{% url 'circle_reimbursements' circle.id %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-cash"></i></div><div><div class="row-rn">Pay me back</div><div class="row-rs">Reimbursement requests</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>{% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="ct">This app</div>
+  {% if is_owner %}<a class="row-r" href="{% url 'app_stats' %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-chart-bar"></i></div><div><div class="row-rn">App stats</div><div class="row-rs">Total accounts &amp; sign-ups</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>{% endif %}
+  <a class="row-r" href="{% url 'faq' %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-message-question"></i></div><div><div class="row-rn">Questions &amp; answers</div><div class="row-rs">Plain answers to common questions</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+  <a class="row-r" href="#" onclick="habbaTour.open();return false;"><div class="row-ri"><div class="row-ric"><i class="ti ti-help"></i></div><div><div class="row-rn">Take the tour</div><div class="row-rs">A quick guided walkthrough</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+  <a class="row-r" href="{% url 'install' %}"><div class="row-ri"><div class="row-ric"><i class="ti ti-device-mobile"></i></div><div><div class="row-rn">Add to home screen</div><div class="row-rs">Use Fred's Village like an app</div></div></div><i class="ti ti-chevron-right" style="color:var(--tm)"></i></a>
+</div>
+
+{% include "_circlenav.html" %}
+{% include "_tour.html" %}
+{% endblock %}

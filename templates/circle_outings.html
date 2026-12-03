@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load habba %}
+{% block title %}Helping Hands · {{ circle.name }}{% endblock %}
+{% block body %}
+<div class="topbar">
+  <a href="{% url 'circle_detail' circle.id %}" onclick="if(history.length>1){history.back();return false}" class="muted" style="text-decoration:none">← {{ circle.name }}</a>
+</div>
+<div class="tbar"><h1>Helping Hands</h1></div>
+<p class="help" style="margin:-6px 0 14px">Anyone can ask for a hand — a ride, a pickup, an errand, some company — and anyone can offer to help. Just say what you need.</p>
+
+<div class="card">
+  <form method="post" action="{% url 'add_outing' circle.id %}">{% csrf_token %}
+    <label style="font-size:16px">I need a hand with…</label>
+    <input type="text" name="title" required autocomplete="off"
+           placeholder="help picking up Grandma for church"
+           style="font-size:17px;padding:14px">
+    <div class="help" style="margin:6px 0 0">For example: “someone to take me grocery shopping,” or “a child and a grandchild to bring Grandma to church.”</div>
+    <label style="font-size:16px;margin-top:14px;display:block">How many people?</label>
+    <div class="numpick">
+      <label class="numpill"><input type="radio" name="capacity" value="1" checked><span>1</span></label>
+      <label class="numpill"><input type="radio" name="capacity" value="2"><span>2</span></label>
+      <label class="numpill"><input type="radio" name="capacity" value="3"><span>3</span></label>
+      <label class="numpill"><input type="radio" name="capacity" value="4"><span>4</span></label>
+    </div>
+    <button type="submit" style="margin-top:16px;font-size:17px;padding:15px">Ask for a hand</button>
+  </form>
+</div>
+
+{% if open_rows %}
+<div class="card">
+  <div class="ct">Waiting for a hand</div>
+  {% for o in open_rows %}
+  <div class="ot" id="ot-{{ o.id }}">
+    <div style="font-size:17px;font-weight:700;color:var(--ink)">{{ o.title }}</div>
+    <div class="help" style="margin-top:3px">
+      {% if o.created_by %}{{ o.created_by|shortname }} asked · {% endif %}
+      {% if o.joiner_names %}{{ o.joiner_names|join:", " }} said yes{% if o.spots_left %} · {{ o.spots_left }} more to go{% else %} · all set 🎉{% endif %}
+      {% else %}needs {{ o.spots_left }} {% if o.spots_left == 1 %}person{% else %}people{% endif %}{% endif %}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <form method="post" action="{% url 'outing_signup' circle.id o.id %}" style="margin:0">{% csrf_token %}
+        {% if o.joined %}<button class="btn ghost" type="submit" style="width:auto">You're in ✓ · tap to cancel</button>
+        {% elif o.full %}<button class="btn ghost" type="button" disabled style="width:auto;opacity:.5">All set</button>
+        {% else %}<button class="btn" type="submit" style="width:auto">I'll go</button>{% endif %}
+      </form>
+      {% if o.mine or can_manage %}
+      <form method="post" action="{% url 'outing_action' circle.id o.id %}" style="margin:0">{% csrf_token %}
+        <button class="pill" name="action" value="done"><i class="ti ti-check"></i> Done</button>
+      </form>
+      <form method="post" action="{% url 'outing_action' circle.id o.id %}" style="margin:0" onsubmit="return confirm('Remove this?')">{% csrf_token %}
+        <button class="pill" name="action" value="delete"><i class="ti ti-trash"></i></button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if done_rows %}
+<div class="card">
+  <div class="ct">Done recently</div>
+  {% for o in done_rows %}
+  <div class="item" style="display:flex;align-items:center;gap:10px;padding:8px 0">
+    <i class="ti ti-circle-check-filled" style="color:var(--accent);font-size:20px"></i>
+    <div style="flex:1;min-width:0">
+      <div style="color:var(--tp);text-decoration:line-through">{{ o.title }}</div>
+      {% if o.joiner_names %}<div class="help">with {{ o.joiner_names|join:", " }}</div>{% endif %}
+    </div>
+    {% if o.mine or can_manage %}
+    <form method="post" action="{% url 'outing_action' circle.id o.id %}" style="margin:0">{% csrf_token %}
+      <button class="pill" name="action" value="reopen" title="Put it back">↩</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if not open_rows and not done_rows %}
+<div class="card" style="text-align:center;color:var(--tp)">
+  <i class="ti ti-heart-handshake" style="font-size:34px;color:var(--accent)"></i>
+  <p style="margin:8px 0 0">No requests yet. Ask for a hand above — a ride, a pickup, a visit, a trip to the store — and anyone in the family can say yes. 💛</p>
+</div>
+{% endif %}
+
+{% include "_circlenav.html" %}
+{% endblock %}

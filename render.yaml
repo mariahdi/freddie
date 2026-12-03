@@ -12,8 +12,7 @@ services:
     runtime: python
     plan: free            # sleeps after ~15 min idle — fine for 2 people
     buildCommand: "./build.sh"
-    preDeployCommand: "python manage.py migrate"
-    startCommand: "gunicorn config.wsgi:application --workers 1 --timeout 120 --max-requests 400 --max-requests-jitter 50"
+    startCommand: "python manage.py migrate --no-input && gunicorn config.wsgi:application --workers 1 --timeout 120 --max-requests 400 --max-requests-jitter 50"
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
